@@ -1,0 +1,533 @@
+MOMENTUM
+Build the habits. Run the routines. Level up your athlete.
+Native Mobile App — Product Requirements Document | MVP v4.0 | April 2026
+English Only | Confidential
+
+1. PRODUCT NARRATIVE
+Momentum is a native iOS and Android app that turns athletic consistency into something you can see and feel. It's built for real athletes — from high school players grinding through off-season to recreational runners chasing a PR — who want a daily habit and routine system that actually belongs in their sport.
+The centerpiece is your Athlete Avatar — a fully 3D-rendered, customizable character built like the Wii avatar system but for athletes. You see your character from all angles, dress them in real sport gear, watch them move and react to your training consistency in real time. The avatar doesn't lie. A week of missed sessions shows. A 30-day streak glows.
+New in v4.0:
+
+Full sign-up and login system with social auth options
+Wii-style full 3D avatar builder — rotate, preview, customize in real time
+Completely rebuilt Team Mode — simple, visual, and genuinely useful
+Smarter onboarding and UX throughout
+
+
+2. PRODUCT SUMMARY
+FieldValueProduct NameMomentumVersionMVP v4.0 — Native MobileTaglineBuild the habits. Run the routines. Level up your athlete.PlatformiOS 16+ and Android 13+FrameworkReact Native + Expo (Managed Workflow)DistributionApple App Store + Google Play StoreLanguageEnglish onlyAccountsRequired (with guest/offline fallback for solo mode)MonetizationFree base app + Momentum Coins for premium cosmetics
+
+3. PROBLEM STATEMENT
+Most habit apps are built for office workers, not athletes. They don't understand taper weeks, team accountability, or sport-specific training cycles. They show you a number and call it motivation.
+Real athletes need:
+
+A system that understands sport-specific schedules, training phases, and recovery
+A team environment that mirrors how they actually train — with others
+Visual progress that feels earned and connected to their sport identity
+A reason to open the app every single day
+
+Momentum solves all four.
+
+4. TARGET USERS
+Primary: Athletes aged 14–34 who train consistently in an organized or recreational sport
+Secondary: Coaches, team managers, and fitness-focused individuals who want structure and accountability
+User Archetypes:
+
+The High School Athlete — tracking off-season workouts, wanting to show up to tryouts better than last year
+The College Club Sport Player — staying consistent without a mandatory practice schedule
+The Recreational Adult Athlete — running, lifting, or playing sports for fitness and community
+The Team Coach — assigning shared routines to a squad and tracking group accountability
+
+
+5. AUTHENTICATION & ACCOUNTS
+5.1 Why Accounts Are Required
+Accounts unlock cloud sync, Team Mode, cross-device access, and long-term data protection. Solo mode works offline without an account, but signing up is strongly encouraged during onboarding with clear value communication.
+5.2 Sign-Up Flow
+Screen: Welcome
+
+Momentum logo, tagline, hero image of an athlete avatar in Peak Form
+Two primary CTAs: "Create Account" and "Continue as Guest"
+Guest mode note: "Your data stays local. Create an account anytime to sync and unlock Team Mode."
+
+Sign-Up Options (in priority order):
+
+Continue with Apple (iOS primary)
+Continue with Google
+Continue with Email
+
+Email Sign-Up Fields:
+
+First name
+Email address
+Password (min 8 characters, show/hide toggle)
+"I'm at least 13 years old" checkbox (required)
+Terms of Service + Privacy Policy links (must tap to accept)
+"Create Account" CTA button
+
+Post-Sign-Up:
+
+Email verification sent immediately
+User can proceed into onboarding while verification is pending
+Banner reminder shown until verified: "Verify your email to protect your streak data"
+
+5.3 Login Flow
+Screen: Sign In
+
+Same social auth options as sign-up
+Email + password fields
+"Forgot password?" link → email reset flow (6-digit code, expires in 15 minutes)
+"Don't have an account? Sign up" link
+Biometric login (Face ID / Touch ID) offered after first successful login if device supports it
+
+5.4 Guest Mode
+
+Full solo habit and routine tracking, locally only
+Avatar builder and store fully accessible
+Team Mode locked with a prompt to create account
+Upgrade prompt shown at natural moments (first streak milestone, first coin earned)
+Upgrade preserves all local data
+
+5.5 Account Management
+
+Change email, password, display name
+Connected social accounts
+Data export (CSV of all habit logs)
+Delete account with data wipe confirmation
+Offline mode toggle (for users who want fully local after account creation)
+
+
+6. ONBOARDING FLOW
+The onboarding happens after account creation (or guest selection) and before the dashboard. It takes under 3 minutes.
+Step 1 — Sport Archetype Selection
+Full-screen cards for each sport archetype. Each card shows:
+
+Sport icon
+Archetype name (e.g., "Runner", "Court Player")
+One elite athlete name as an example ("Train like Kipchoge")
+Tap to select, swipe to browse
+
+Step 2 — Avatar Builder (see Section 7 for full detail)
+Step 3 — Template Selection
+Swipeable card stack of habit/routine templates for their archetype. Swipe right to add, left to skip.
+Step 4 — First Habit Setup
+Auto-populated from templates or blank. Name, frequency, reminder time.
+Step 5 — Notification Permission
+Specific value examples shown: "We'll remind you before your streak breaks" and "You'll get a nudge when your team finishes without you."
+Step 6 — Dashboard Reveal
+Avatar appears fully dressed and plays a celebration animation. Coin balance shown: "You've got 50 coins to start. Check the store."
+
+7. ATHLETE AVATAR SYSTEM — WII-STYLE 3D BUILDER
+This is the emotional core of Momentum. Every design decision protects the integrity of the avatar system.
+7.1 Avatar Builder — How It Works
+The avatar builder is a full 3D interactive character creator, styled like the Wii Mii builder but for real athletes. The character is shown in the center of the screen at all times. As the user makes selections, the avatar updates instantly and visibly — no previews, no confirmations, just real-time changes you can see.
+Builder Controls:
+
+Drag left/right to rotate the avatar 360°
+Pinch to zoom in/out
+Tap a body part to jump to that customization category
+All changes are non-destructive — users can go back and change anything
+
+Customization Categories (tab-based at bottom of screen):
+TabOptionsBodyHeight slider, build (lean / athletic / stocky / broad), gender presentationFaceFace shape, eye shape, eye color, eyebrow style, nose, mouth, jawlineHairStyle (20+ options), color (full palette + gradient options)SkinFull tone spectrum — always free, no locked optionsExpressionResting expression preset: Focused / Competitive / Calm / IntenseSport GearStarting kit based on archetype (can be changed later in store)
+Live Preview Features:
+
+Avatar performs a sport-specific idle animation while you customize (Runner jogs in place, Court Player dribbles, Swimmer stretches poolside)
+Tap "Celebrate" preview button to see your avatar do a milestone celebration
+"Randomize" button for users who want a starting point
+Share button to send avatar screenshot to friends before even logging a habit
+
+7.2 Sport Archetypes
+When users pick their archetype, the avatar's default animations, starter gear, and habit templates are set. Archetype can be changed at any time — gear is retained.
+ArchetypeSport ExamplesReal Athlete InspirationRunnerTrack, cross country, roadEliud Kipchoge, Sydney McLaughlin-Levrone, Noah LylesLifterPowerlifting, Olympic lifting, bodybuildingMatt Fraser, Caeleb Dressel (strength phase)Hybrid AthleteCrossFit, Hyrox, functional fitnessTia-Clair Toomey, Justin MedeirosCourt PlayerBasketball, volleyball, tennisLeBron James, Coco Gauff, Giannis AntetokounmpoField PlayerSoccer, football, lacrosse, rugbyLionel Messi, Alexia Putellas, Patrick MahomesSwimmerPool, open waterKatie Ledecky, Caeleb DresselClimberBoulder, lead, speedAdam Ondra, Janja GarnbretCyclistRoad, mountain, trackTadej Pogacar, Chloe DygertCombat SportBoxing, MMA, wrestlingAmanda Nunes, Steph Curry (conditioning model)CustomAny sport or mixedUser-defined
+7.3 Avatar States
+The avatar's appearance and animation changes automatically based on your consistency. This is not cosmetic decoration — it is a live visual output of your actual data.
+StateWhen It TriggersLookAnimationPeak Form 🔥7+ day streak, 90%+ weekly completionFull gear, glowing aura, athletic stanceDynamic sport-specific movementIn Training ⚡3–6 day streak, 60–89% completionTraining gear, focused postureSteady, determined movementRecovery Mode 📈1–2 day streak or 40–59% completionLight gear, relaxed stanceGentle stretching loopOff Day 😶No streak, under 40% completionCasual clothes, restingSlow idle, subtle breathingJust Getting Back 💪First day after 3+ missed daysLacing up shoesGetting-up animation plays on open
+7.4 Avatar XP and Leveling
+
+Completing a habit awards XP scaled by streak length and habit weight
+Completing a full routine awards 1.5× XP bonus
+Skips award 0 XP (intentional rest is respected, never penalized)
+Missed items cause gradual XP decay — not harsh, but visible
+Levels run 1–100 with major unlocks at 10, 25, 50, 75, and 100
+Team habit completions award bonus XP when the whole team completes the shared routine
+
+7.5 Momentum Coins (Virtual Currency)
+Earning Coins:
+
+Daily login: +5 coins
+Completing all scheduled habits today: +10 coins
+Completing a full routine: +15 coins
+7-day streak milestone: +50 coins
+30-day streak milestone: +200 coins
+Full team routine completion: +25 coins per member
+Avatar level-up: scales with level (Level 5 = 25 coins, Level 10 = 60 coins)
+Hitting a personal Momentum Score record: +30 coins
+
+Spending Coins — The Avatar Store:
+CategoryExamplesCoin RangeTopsJerseys, hoodies, compression tops50–200BottomsShorts, tights, joggers40–150FootwearRunning shoes, cleats, court shoes75–300HeadwearCaps, visors, beanies, headbands30–100AccessoriesEarbuds, wristbands, water bottles25–150Gear SetsFull themed outfit bundles300–600EnvironmentsTraining environments the avatar lives in200–500ExpressionsAdditional facial expression presets50 each
+Optional Coin Packs (real money — never required):
+PackCoinsPriceStarter Pack100 coins$0.99Athlete Pack300 coins$1.99Champion Pack800 coins$3.99Elite Pack2,000 coins$7.99
+Design rule: The store is aspirational, not predatory. All items earnable through consistent play.
+7.6 Milestone Gear Unlock Path
+MilestoneWhat UnlocksCoin AwardLevel 1 / StartDefault kit for sport archetype—Level 5 / 7-day streakCompression training set + "How They Did It" card #125 coinsLevel 10 / 14-day streakSport-specific elite warmup set60 coinsLevel 15 / 21-day streakRecovery environment (spa, cold plunge, or trail)80 coinsLevel 25 / 30-day streakFull athlete uniform + Training Partner mini-avatar150 coinsLevel 50 / 60-day streakChampion gear set + arena environment300 coinsLevel 75 / 90-day streakLegendary gear + outdoor championship environment500 coinsLevel 100 / 180-day streakHall of Champions gear + animated background1,000 coins
+
+8. MOMENTUM SCORE
+8.1 Overview
+A single number from 0–100 shown prominently below your avatar. It updates within 2 seconds of logging any activity. You never need to look at multiple charts to know how you're doing.
+8.2 Score Calculation
+ComponentWeightHow It's CalculatedToday's completion rate40%Completed ÷ scheduled × 40Current streak health30%Average streak across active habits, normalized 0–30Weekly consistency20%Weekly completion % × 0.20Avatar XP momentum10%XP earned in last 7 days vs personal peak
+8.3 Score Tiers
+ScoreLabel90–100Peak Form 🔥70–89In the Zone ⚡50–69Building Momentum 📈30–49Getting Going 🏃10–29Warming Up 🌱0–9Let's Get Back At It 💪
+
+9. TEAM MODE (Rebuilt for v4.0)
+Team Mode is the most significant feature in Momentum. The v4.0 rebuild makes it simpler, more visual, and more useful for how athletes actually operate together.
+9.1 What a Team Is
+A Team is a group of 2–25 athletes who share accountability. Think of it like a group chat, but for training — everyone can see how the group is doing, what's been assigned, and who's showing up.
+Teams are used for:
+
+High school sports teams tracking off-season habits together
+Gym friends holding each other to morning sessions
+Running clubs sharing a weekly mileage habit
+Coaches assigning routines to a squad
+Accountability groups of 3–5 friends
+
+9.2 Creating or Joining a Team
+Creating a Team (takes 60 seconds):
+
+Tap "Create Team" on the Team screen
+Enter a team name (e.g., "Varsity Track Off-Season")
+Pick a sport archetype for the team
+Optional: write a short team bio
+Share the 6-character join code, a QR code, or a share link
+
+Joining a Team:
+
+Tap "Join Team"
+Enter join code OR scan QR code OR tap shared link
+One tap to confirm — you're in
+
+First-Time Team Prompt:
+If you haven't joined or created a team, the Team screen shows a clean explainer card:
+
+"Train with your crew" headline
+Three simple benefit lines with icons
+"Create a Team" and "Join a Team" buttons side by side
+
+9.3 Team Home Screen
+The Team screen is the hub for everything social and collective. It's designed to be understood in 5 seconds.
+Top section — Team vitals:
+
+Team name and sport icon
+Team Momentum Score (the average score across all members) shown large
+Team Streak: a flame icon with the number of consecutive days the whole team completed their minimums
+Today's shared routine completion: a simple progress bar showing "9 of 14 members done today"
+
+Middle section — Who's in the team:
+Each member is shown as a row with:
+
+Their avatar thumbnail (live, showing their current state — glowing if they're in Peak Form, resting if they're off)
+Their display name
+Their current Momentum Score
+A green checkmark if they've completed today's shared routine, a clock icon if still pending, a grey dash if they've already missed it
+
+This is the clearest possible view of team accountability — you can see at a glance who's grinding and who's gone quiet.
+Bottom section — Recent moments:
+A simple feed of recent team achievements:
+
+"[Name]'s avatar just hit Level 10 🏆"
+"[Name] is on a 14-day streak 🔥"
+"The whole team crushed today's routine! 💪"
+"[Name] is back — welcome to the grind"
+
+Tap any post to react with a fist bump, fire, or trophy emoji. No free-text comments in MVP — keeps the feed positive.
+9.4 Team Roles
+RoleWhat They Can DoCaptainCreate/edit team, assign routines, run challenges, remove members, see full member dataCo-CaptainAssign routines, see member data, help manage teamMemberComplete routines, view leaderboard, react to feed, see team vitals
+9.5 Shared Team Routines
+A Captain assigns a routine to the whole team. Every member sees it as a priority card on their personal dashboard — not buried in Team Mode, right on the main screen where they'll see it.
+How it works:
+
+Routine shows up on every member's dashboard with a team badge
+Members complete it the same way they do any routine — swipe steps, tap done
+The Team screen shows a live count: "9/14 teammates done" updating in real time
+When every member completes it: confetti fires for everyone, a push notification goes to the whole team, everyone gets bonus coins
+Members who miss it see a simple indicator on the team screen — no public callout, no shame
+
+Captain View:
+
+See full completion history per member (member must consent during team join)
+Identify patterns: who's consistently skipping, who's improving week over week
+Create and edit shared routines from the Manage Team screen
+
+9.6 Team Leaderboard
+Rankings are based on:
+
+Individual Momentum Score (primary)
+Current streak length (tiebreaker)
+Weekly completion rate (secondary tiebreaker)
+
+Leaderboard features:
+
+Avatar thumbnail next to each member's name — you see their character, not just a username
+Position change arrows (↑3 this week, ↓1)
+Top 3 members get a podium style treatment — gold, silver, bronze glow on their avatar
+Resets weekly — weekly winner gets a coin reward and a special badge on their avatar for 7 days
+Weekly MVP badge: goes to the member with the biggest Momentum Score improvement that week (rewards progress, not just raw score)
+
+9.7 Team Streak
+The Team Streak advances only when every member completes their minimum required habits for the day. If one person goes dark, the streak stops. This creates real accountability without nagging — the streak speaks for itself.
+The Team Streak is shown with a fire icon on the Team screen. All-time record is shown below for extra motivation.
+9.8 Team Challenges
+Captains can launch a time-boxed challenge at any time:
+
+Duration: 3, 7, or 14 days
+Goal options: highest team average score, most full-team routine completions, or first member to hit a target streak
+Winner gets a coin bonus + a special challenge badge on their avatar
+Challenge progress is shown as a dedicated card on the Team screen while active
+
+9.9 Team Data Sharing Consent
+Before joining a team where the captain has visibility into member data, users are shown a clear one-screen consent prompt explaining exactly what the captain can see. This is opt-in. Members who decline can still join the team — the captain just won't see their individual completion data.
+
+10. CORE FEATURES
+10.1 Habits
+
+Create with name, category, frequency, and optional target value
+Sport-specific categories: Strength, Cardio, Recovery, Nutrition, Sleep, Mental, Skill Work, Team Practice
+Swipe right to complete, swipe left to skip
+Streak tracking per habit with full history
+Native share: share your streak as an image with embedded avatar thumbnail
+
+10.2 Routines
+
+Multi-step routines with optional timer per step
+Required vs optional steps — counts as complete if all required steps done
+Lock screen widget shows next step without unlocking
+Voice logging: say "Done" or "Skip" using on-device speech recognition
+Routine completion triggers: confetti animation + avatar celebration pose + coin award
+Team-assigned routines appear with a team badge and live member completion count
+
+10.3 Sport-Specific Templates
+Each archetype gets pre-built habit and routine templates:
+ArchetypeSample HabitsRunnerMorning run, mobility, sleep 8hrs, weekly long run, strength sessionLifterMorning training, protein target, sleep, mobility, deload adherenceCourt PlayerBall handling drills, film study, agility work, recovery, game reviewField PlayerTechnical drills, conditioning, set piece study, sleep, nutritionSwimmerMorning swim, dryland strength, technique review, sleep, nutritionHybridTwo-a-days, skill practice, recovery, sleep, nutrition, mental prep
+10.4 Real Athlete "How They Did It" Cards
+Unlocked at milestones. 3–5 bullet points max, specific and practical — not motivational quotes.
+Examples:
+
+Eliud Kipchoge on running easy every day even when he doesn't feel like it
+LeBron James on his documented sleep and recovery routine
+Simone Biles on mental rehearsal before training sessions
+Steph Curry on his pre-game shooting ritual and why he never skips it
+
+10.5 Calendar History
+
+Full-width scrollable month calendar
+Each day shows a mini avatar icon in the appropriate state for that day
+Swipe between months
+Long-press any day to add a retroactive note
+Team calendar view shows which days the whole team had full completion
+
+
+11. NATIVE MOBILE FEATURES
+11.1 Push Notifications
+
+Daily habit reminders at user-configured times
+Streak protection alert: "Your 12-day streak is at risk — 2 hours left"
+Avatar level-up notification with gear unlock preview
+Weekly summary every Sunday: score trend, coins earned, avatar state recap
+Team events: "Your team is 2 completions away from a Full Squad 🔥"
+48-hour inactivity nudge (not guilt language — just the avatar looking like it's waiting)
+Coin milestone: "You just earned enough for the [Item Name]!"
+
+11.2 Haptic Feedback
+ActionHaptic PatternComplete a habitShort success impactComplete a full routineMedium success + longer pulseBreak a streakSubtle warning (informative, not alarming)Avatar level-upLong celebration patternReceive coinsLight rapid double tapFull Squad completionExtended celebration patternSkip a habitLight neutral tap
+11.3 Home Screen Widget
+
+Avatar thumbnail in current state and environment
+Today's Momentum Score with tier label
+1–2 pending habits with quick-complete tap targets
+Current streak count for top active habit
+Team streak count if in a team
+Tapping opens app to dashboard; quick-complete logs a habit without opening
+
+11.4 Health Integrations (Opt-In)
+
+HealthKit / Google Fit: step count, sleep duration, active energy
+Read steps → auto-suggest completing a daily walk habit
+Read sleep → auto-suggest marking sleep target
+Write workout events when a gym routine is completed
+
+11.5 Swipe Gestures
+
+Swipe right on habit card = complete
+Swipe left on habit card = skip
+Long-press = context menu (Complete, Skip, View Streak, Edit, Share)
+Pull down on dashboard = force-refresh team data
+
+
+12. STREAK RULES
+ScenarioStreak BehaviorHabit completed on a scheduled dayStreak +1Habit skipped (intentional) on scheduled dayStreak NOT brokenHabit missed on scheduled dayStreak resets to 0Habit not scheduled on a given dayDay ignored — no impactHabit completed after midnight (12:15 AM)Logs to current local date — no off-by-one errorUser resumes after missed daysNew streak starts at 1Routine with optional steps — required steps doneRoutine counts as completeTeam streak — one member missesTeam streak resets; individual streaks unaffectedTeam streak — all members completeTeam streak +1
+
+13. SCREENS
+Screen 1: Welcome / Auth
+Sign-up and login. Apple, Google, and email options. Guest mode CTA below primary buttons.
+Screen 2: Onboarding — Avatar Builder (6 steps)
+Sport archetype → 3D avatar builder (rotate, customize in real time) → templates → first habit → notification permission → dashboard reveal with celebration animation.
+Screen 3: Dashboard (Main Screen)
+Full-width 3D avatar display (top 50–60% of screen). Momentum Score + tier label. Coin balance pill in top right. Swipeable habit cards. Routine cards. Team Score widget if in a team. Floating action button for new habit or routine.
+Screen 4: Avatar Detail
+Full 3D avatar with environment. Level progress bar. XP history chart. Gear collection. "Go to Store" CTA. Sport archetype editor. Milestone cards (locked/unlocked). Share avatar as image.
+Screen 5: Avatar Store
+Tabs: All, Tops, Bottoms, Footwear, Headwear, Accessories, Environments, Bundles. Live preview on avatar as you browse. Equip or Buy with coin balance shown. Milestone-locked items shown with a lock and the unlock condition. Coin packs at the bottom — clearly labeled, never intrusive.
+Screen 6: Team Screen
+Team name + sport icon. Team Momentum Score + Team Streak. Today's shared routine progress bar. Member list with avatar thumbnails, scores, and today's completion status. Celebration feed. Captain controls (captain only). Join/Create CTA if not in a team.
+Screen 7: Progress
+30-day Momentum Score trend chart. Avatar state history. Personal records. Monthly calendar with mini avatar icons. Team comparison overlay if in a team.
+Screen 8: Settings
+Notification preferences (per type, per habit). Health integration. Widget config. Avatar archetype. Team data sharing consent. Account management. Privacy and data export.
+
+14. TECHNICAL ARCHITECTURE
+LayerTechnologyReasonApp frameworkReact Native + ExpoSingle codebase for iOS + AndroidLanguageTypeScriptType safety throughoutStylingNativeWind + RN StyleSheetTailwind-like syntaxNavigationExpo Router (file-based)Deep linking + clean structureLocal dataexpo-sqlite + MMKVFaster than IndexedDB, fully native3D AvatarThree.js via expo-gl OR SkiaReal-time 3D rendering in React NativeAnimationsLottie (lottie-react-native) + RN AnimatedAvatar state transitionsNotificationsexpo-notificationsNative push + local schedulingHapticsexpo-hapticsNative patternsStateZustandLightweight, RN-compatibleHealthexpo-healthHealthKit + Google FitWidgetreact-native-widget-extensionHome screen widgetAuthClerk or Supabase AuthSocial login + email/passwordBackendSupabase (PostgreSQL + Realtime)Team data, leaderboards, syncPaymentsRevenueCat + StripeIn-app coin purchasesBuildEAS (Expo Application Services)OTA updates + store submission
+Avatar Rendering — Technical Approach
+The 3D avatar is the most technically ambitious part of Momentum. Implementation options in priority order:
+Option A (Recommended): Ready Player Me SDK
+Ready Player Me provides a pre-built, React Native-compatible 3D avatar system with full customization, animation support, and a large asset library. Integration is via their SDK. Avatars export as .glb files and can be rendered using expo-gl + Three.js. This is the fastest path to a Wii-quality avatar builder.
+Option B: Custom Three.js via expo-gl
+Build a custom 3D system using Three.js rendered via expo-gl. Higher control, higher build cost. Appropriate if the team wants full IP ownership over avatar assets.
+Option C: Lottie 2D with Parallax Depth
+If 3D performance is a blocker on low-end devices, high-quality 2D character art with parallax layering can achieve a similar "alive" feeling at significantly lower render cost. This is the fallback option.
+All avatar animations use state-specific Lottie files for non-builder moments (dashboard display, celebration triggers). The builder itself requires real-time 3D.
+
+15. DATA MODEL (Key Tables)
+Avatar Record
+id, sport_archetype, body_type, skin_tone, hair_style, current_level, current_xp, total_xp, unlocked_gear[], purchased_gear[], active_gear_set, active_environment, current_state, training_partner_unlocked, updated_at
+User Account
+id, email, display_name, auth_provider (apple/google/email), avatar_url, created_at, last_active_at, verified_email (bool)
+Coin Ledger
+id, date, amount (positive = earned, negative = spent), reason, related_id, balance_after, created_at
+Team Record
+id, name, sport_archetype, join_code, captain_user_id, co_captain_user_ids[], member_user_ids[], shared_routine_ids[], team_streak, best_team_streak, created_at, settings{}
+Team Member
+id, team_id, user_id, role, display_name, avatar_snapshot_url, data_sharing_consent (bool), joined_at, last_active_at
+Momentum Score Log
+id, date, score (0–100), completion_component (0–40), streak_component (0–30), weekly_component (0–20), xp_component (0–10), xp_earned_today, coins_earned_today, created_at
+
+16. USER STORIES
+Auth
+
+US-001: As a new user, I want to create an account with Apple, Google, or email so I can sync my data and access Team Mode.
+US-002: As a returning user, I want to log in with Face ID so I can access the app in one tap.
+US-003: As a user who forgot my password, I want to reset it via a 6-digit email code so I can get back into my account quickly.
+US-004: As someone not ready to commit, I want to try the app as a guest so I can see if it's worth creating an account.
+
+Avatar Builder
+
+US-005: As a new user, I want to build my 3D avatar in real time, rotating it and changing features, so I feel like the character is genuinely mine.
+US-006: As a user, I want to see my avatar perform sport-specific animations while I customize it so I can imagine it in action.
+US-007: As a user, I want my avatar to visually react to my consistency — glowing and athletic when I'm on a streak, resting when I've gone quiet — so I have an honest daily visual cue.
+US-008: As a user, I want to equip gear from the store on my avatar and preview it in 3D before buying so I know exactly what I'm spending coins on.
+
+Habits and Routines
+
+US-009: As an athlete, I want to complete a habit with a swipe gesture so logging feels fast and natural.
+US-010: As an athlete, I want to skip a habit without breaking my streak so planned rest days are respected.
+US-011: As an athlete, I want sport-specific habit templates so I can get started immediately with relevant training habits.
+US-012: As an athlete, I want to run a multi-step routine with optional step timers so I can follow my warm-up protocol without losing my place.
+
+Team Mode
+
+US-013: As an athlete, I want to create a team in under 60 seconds and share a join link so my training group can get in quickly.
+US-014: As a team member, I want to see each teammate's avatar thumbnail and today's completion status in one glance so I know exactly who's showing up.
+US-015: As a captain, I want to assign a shared routine to the whole team so everyone knows what we're completing today.
+US-016: As a team member, I want to see a live count of how many teammates have finished the shared routine so I feel part of a collective effort.
+US-017: As a team member, I want to earn bonus coins when the whole team completes the shared routine so full participation feels rewarding.
+US-018: As a team member, I want to see a Team Streak that only advances when everyone shows up so accountability is real and shared.
+US-019: As a captain, I want to launch a 7-day team challenge so we have a time-boxed competitive event to rally around.
+US-020: As a team member, I want to react to teammates' achievements in the celebration feed so the team feels alive even when we're training separately.
+
+Notifications and Mobile
+
+US-021: As a user, I want a native push notification when my streak is at risk so I don't accidentally miss a habit I care about.
+US-022: As a user, I want a home screen widget with my avatar, score, and a quick-complete button so I can log a habit without opening the app.
+US-023: As a user, I want haptic feedback when I complete a routine or hit a milestone so the physical feedback matches the moment.
+US-024: As a user, I want the app to work fully offline so I can log anywhere with no connectivity worries.
+
+
+17. SUCCESS METRICS
+MetricTargetApp Store rating (90 days)4.6+ starsTime to first habit loggedUnder 90 secondsAvatar builder completion85%+ of installs7-day return rate65%+Widget adoption35%+Push notification opt-in70%+Avatar Level 5 within 14 days45%+Coin spend rate (within 30 days)60%+ of active usersTeam creation rate (within 30 days)30%+ of active usersFull Squad events per team per week3+D30 retention40%+Sign-up conversion from guest50%+
+
+18. DIFFERENTIATION
+FeatureMomentum v4.0HabiticaStreaks (iOS)StravaNative iOS + Android✅✅iOS only✅3D Wii-style avatar builder✅❌❌❌Real athlete inspiration content✅❌❌Segments onlySport-specific templates✅ (10 archetypes)❌❌❌Team mode with avatar leaderboard✅Guilds (shallow)❌Clubs (no habits)Shared team routines✅❌❌❌Home screen widget✅❌❌❌Momentum Score (0–100)✅XP onlyStreaks only❌Social auth + accounts✅✅❌✅Local-first / guest mode✅❌✅❌Virtual currency + store✅✅ (basic)❌❌
+
+19. RISKS AND MITIGATIONS
+RiskLikelihoodImpactMitigation3D avatar performance on low-end AndroidHighHighUse Ready Player Me SDK as primary; Lottie 2D as fallback below minimum specApp Store rejectionLowHighStrict guideline adherence; no health claims in metadataAvatar system feels childishMediumHighAthletic aesthetic not fantasy; test with real adult athletes in pilotTeam features create toxic competitionMediumHighNo negative public callouts; celebration feed is positive-onlyCoin economy feels exploitativeMediumHighAll items earnable through play; coin packs clearly labeled, never intrusiveReal athlete content legal issuesMediumHighLegal review of all references; factual only, no endorsement implied, no photosAuth system complexity delaying launchMediumMediumUse Clerk or Supabase Auth off the shelf — do not build custom authTeam sync conflicts on reconnectMediumMediumOffline-first with last-write-wins for logs; server-authoritative for leaderboardNotification permission denialMediumMediumStrong value prop before prompt; show streak protection as primary reason
+
+20. RELEASE PLAN
+Phase 1 — MVP Launch
+
+Full sign-up, login, and guest mode
+3D Wii-style avatar builder (Ready Player Me or equivalent)
+All 10 sport archetypes with templates
+Habits, routines, streak tracking
+Avatar states, XP, leveling through Level 25
+Momentum Coins: earning and store
+Momentum Score with 30-day trend
+Team Mode: create/join, shared routines, member list with avatars, leaderboard, celebration feed, team challenges, team streak
+Push notifications and haptics
+Home screen widget
+RevenueCat coin packs
+
+Phase 2
+
+HealthKit / Google Fit full integration
+Avatar levels 26–100 with expanded gear
+Training partner mini-avatar
+Cloud-synced real-time Team Mode
+Community template library
+Coach dashboard for team captains
+Biometric app unlock
+
+Phase 3
+
+AI-generated habit suggestions from behavior patterns
+Wearable integrations (Apple Watch, Garmin)
+Avatar tournament events and seasonal gear packs
+Public team profiles and cross-team challenges
+Organization tier for coaches managing multiple teams
+
+
+21. OUT OF SCOPE FOR MVP
+
+Web app or PWA version
+Nutrition tracking or detailed fitness metrics
+AI recommendations
+Wearable integrations
+Social features beyond Team Mode (public profiles, follower system)
+Video content or guided workouts
+Multi-language support
+
+
+22. DESIGN AND BRAND
+Brand traits: Earned. Grounded. Athletic. Motivating. Real.
+Color System:
+TokenHexUsePrimary#0D7377Deep teal — primary actionsSecondary#22C55EProgress, completion, lifeAccent#D97706Streaks, score highlights, coins, energyBackground#F9FAFBLight, clean baseDanger (muted)#EF4444 at 60%Missed items — sparingly, never shamingCoin#F59E0BCoin balance, store UI
+Design Principles:
+
+Avatar area breathes — never crowd it with UI chrome
+All primary actions reachable with one thumb on a standard phone
+Bottom-sheet navigation preferred over stack modals for edit flows
+Swipe gestures for core actions with haptic confirmation
+Animations feel athletic and purposeful — never cute, never whimsical
+Score and streak numbers feel earned — use typography weight over badges
+Store is aspirational and warm — never pushy in tone
+Team screens prioritize collective energy — the group metric is the hero, not individual rankings
+
+
+MOMENTUM — Native Mobile App PRD v4.0
+Build the habits. Run the routines. Level up your athlete.
+April 2026 — English Only — Confidential
+
+The key changes from v3.0 to v4.0:
+
+Auth system — full sign-up/login with Apple, Google, email, and a clean guest fallback
+3D Wii-style avatar builder — rotate 360°, real-time updates, sport-specific idle animations, Ready Player Me as the recommended SDK
+Team Mode rebuild — simplified join flow, visual member list with live avatar thumbnails showing each person's current state, progress bar for shared routines, all made scannable in 5 seconds
+UX improvements throughout — clearer onboarding, less cognitive load, everything more athlete-appropriate

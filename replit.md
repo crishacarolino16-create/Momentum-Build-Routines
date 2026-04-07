@@ -25,3 +25,28 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Artifacts
+
+### Momentum Mobile App (`artifacts/mobile`)
+- **Type**: Expo (React Native)
+- **Preview path**: `/`
+- **Stack**: React Native + Expo Router, AsyncStorage, React Context
+- **Features**:
+  - Full auth flow (sign up, sign in, social auth, guest mode)
+  - 3-step onboarding (sport archetype → avatar builder → habit templates)
+  - Wii-style 3D avatar builder with 360° rotation, body/face/hair/skin/gear customization
+  - Avatar states (Peak Form, In Training, Recovery Mode, Off Day, Getting Back)
+  - Momentum Score (0-100) with animated ring display
+  - Habit tracking (daily/weekly, streaks, completion with haptics)
+  - 5-tab navigation: Home, Habits, Team, Store, Profile
+  - Team Mode (create/join with 6-char code, member progress tracking)
+  - Avatar Store with 20+ items across 8 categories, Momentum Coins economy
+  - Dark navy + electric orange + gold color theme
+- **State**: AsyncStorage for all persistence (no backend required in MVP)
+- **Key files**:
+  - `context/AppContext.tsx` — global state (user, avatar, habits, team, coins)
+  - `components/AvatarDisplay.tsx` — animated avatar renderer
+  - `components/MomentumScore.tsx` — score ring component
+  - `data/habitTemplates.ts` — sport archetype habit templates
+  - `data/storeItems.ts` — store catalog
