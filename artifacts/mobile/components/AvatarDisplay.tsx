@@ -465,7 +465,7 @@ function legPath(geo: BodyGeo, side: "left" | "right"): string {
 
 // ─── Main SVG figure ──────────────────────────────────────────────────────────
 
-function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
+function HumanSvgAvatar({ avatar, svgW, svgH }: { avatar: Avatar; svgW: number; svgH: number }) {
   // ── Preset lookups ────────────────────────────────────────────────────────
   const head    = HEAD_PRESETS[Math.min(avatar.headPreset    ?? 1, HEAD_PRESETS.length    - 1)];
   const bodyP   = BODY_PRESETS[Math.min(avatar.bodyPreset    ?? 1, BODY_PRESETS.length    - 1)];
@@ -524,14 +524,19 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
   const facialHair = avatar.facialHair ?? 0;
   const bgPreset   = avatar.background ?? 0;
 
+  // Unique IDs per instance to prevent gradient conflicts when multiple SVGs share a page
+  const uid = React.useRef(`av${Math.random().toString(36).slice(2, 7)}`).current;
+  const skinGradId = `${uid}_skin`;
+  const gearGradId = `${uid}_gear`;
+
   return (
-    <Svg width={VB_W} height={VB_H} viewBox={`0 0 ${VB_W} ${VB_H}`}>
+    <Svg width={svgW} height={svgH} viewBox={`0 0 ${VB_W} ${VB_H}`}>
       <Defs>
-        <RadialGradient id="skinGrad" cx="40%" cy="32%" r="60%">
+        <RadialGradient id={skinGradId} cx="40%" cy="32%" r="60%">
           <Stop offset="0%" stopColor={lighten(skin, 18)} />
           <Stop offset="100%" stopColor={skin} />
         </RadialGradient>
-        <RadialGradient id="gearGrad" cx="50%" cy="25%" r="75%">
+        <RadialGradient id={gearGradId} cx="50%" cy="25%" r="75%">
           <Stop offset="0%" stopColor={lighten(gear, 14)} />
           <Stop offset="100%" stopColor={gear} />
         </RadialGradient>
@@ -646,7 +651,7 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
       })}
 
       {/* ── Torso ── */}
-      <Path d={torsoPath(geo, isFem)} fill="url(#gearGrad)" />
+      <Path d={torsoPath(geo, isFem)} fill={`url(#${gearGradId})`} />
 
       {/* Sleeveless armhole cutout (visual only — skin shows through on sides) */}
       {outfitP.sleeve === "none" && (
@@ -703,7 +708,7 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
       <Path d={`M ${CX - NECK_HW} ${NECK_TOP + 4} L ${CX - NECK_HW - 1} ${NECK_BOT} Q ${CX} ${NECK_BOT + 3} ${CX + NECK_HW + 1} ${NECK_BOT} L ${CX + NECK_HW} ${NECK_TOP + 4} Z`} fill={skin} />
 
       {/* ── Head ── */}
-      <Ellipse cx={CX} cy={H_CY} rx={headRX} ry={headRY} fill="url(#skinGrad)" />
+      <Ellipse cx={CX} cy={H_CY} rx={headRX} ry={headRY} fill={`url(#${skinGradId})`} />
       <Ellipse cx={CX} cy={headBot - 10} rx={headRX - 8} ry={8} fill={skinDark} opacity={0.15} />
       {head.chinOffset > 0 && (
         <Ellipse cx={CX} cy={headBot - 2} rx={headRX - head.chinOffset * 4} ry={head.chinOffset + 2} fill={skin} opacity={0.5} />
@@ -847,7 +852,7 @@ export function AvatarDisplay({
         />
       )}
       <Animated.View style={{ transform: [{ translateY }], width: px, height: pH }}>
-        <HumanSvgAvatar avatar={avatar} />
+        <HumanSvgAvatar avatar={avatar} svgW={px} svgH={pH} />
       </Animated.View>
     </View>
   );

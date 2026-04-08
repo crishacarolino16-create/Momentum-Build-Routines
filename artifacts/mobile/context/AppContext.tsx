@@ -124,11 +124,12 @@ interface AppContextValue {
   updateHabit: (id: string, updates: Partial<Habit>) => void;
   deleteHabit: (id: string) => void;
   completeHabit: (id: string) => void;
+  uncompleteHabit: (id: string) => void;
   addRoutine: (routine: Routine) => void;
   setTeam: (team: Team | null) => void;
   setHasOnboarded: (val: boolean) => void;
   purchaseItem: (itemId: string, cost: number) => boolean;
-  equipItem: (itemId: string) => void;
+  equipItem: (itemId: string, avatarChanges?: Partial<Avatar>) => void;
   awardCoins: (amount: number) => void;
   signOut: () => void;
 }
@@ -358,6 +359,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [habits, saveData]
   );
 
+  const uncompleteHabit = useCallback(
+    (id: string) => {
+      const today = new Date().toDateString();
+      setHabits((prev) => {
+        const updated = prev.map((h) => {
+          if (h.id !== id || !h.completedToday) return h;
+          const newDates = h.completedDates.filter((d) => d !== today);
+          const newStreak = Math.max(0, h.streak - 1);
+          return { ...h, completedToday: false, completedDates: newDates, streak: newStreak };
+        });
+        saveData({ habits: updated });
+        return updated;
+      });
+      // Deduct the coins awarded for this habit
+      setUserState((prev) => {
+        if (!prev) return prev;
+        const updated = { ...prev, coins: Math.max(0, prev.coins - 10) };
+        saveData({ user: updated });
+        return updated;
+      });
+      // Deduct XP
+      setAvatarState((prev) => {
+        if (!prev) return prev;
+        const newXp = Math.max(0, prev.xp - 15);
+        const newLevel = Math.floor(newXp / 100) + 1;
+        const updated = { ...prev, xp: newXp, level: newLevel };
+        saveData({ avatar: updated });
+        return updated;
+      });
+    },
+    [saveData]
+  );
+
   const addRoutine = useCallback(
     (r: Routine) => {
       setRoutines((prev) => {
@@ -401,11 +435,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const equipItem = useCallback(
-    (itemId: string) => {
+    (itemId: string, avatarChanges?: Partial<Avatar>) => {
       if (!user) return;
-      const updated = { ...user, equippedItems: [...user.equippedItems, itemId] };
+      // Track which item is equipped (toggle off if already equipped)
+      const alreadyEquipped = user.equippedItems.includes(itemId);
+      const newEquipped = alreadyEquipped
+        ? user.equippedItems.filter((id) => id !== itemId)
+        : [...user.equippedItems, itemId];
+      const updated = { ...user, equippedItems: newEquipped };
       setUserState(updated);
       saveData({ user: updated });
+      // Apply avatar visual changes if provided
+      if (avatarChanges && !alreadyEquipped) {
+        setAvatarState((prev) => {
+          if (!prev) return prev;
+          const updatedAv = { ...prev, ...avatarChanges };
+          saveData({ avatar: updatedAv });
+          return updatedAv;
+        });
+      }
     },
     [user, saveData]
   );
@@ -450,6 +498,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateHabit,
         deleteHabit,
         completeHabit,
+        uncompleteHabit,
         addRoutine,
         setTeam,
         setHasOnboarded,

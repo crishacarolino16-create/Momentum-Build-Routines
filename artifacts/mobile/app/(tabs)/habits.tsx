@@ -148,7 +148,7 @@ export default function HabitsScreen() {
   const isWeb = Platform.OS === "web";
   const bottomPad = isWeb ? 34 : insets.bottom;
 
-  const { habits, completeHabit, addHabit, deleteHabit } = useApp();
+  const { habits, completeHabit, uncompleteHabit, addHabit, deleteHabit } = useApp();
   const [showAddModal, setShowAddModal] = useState(false);
   const [filter, setFilter] = useState<"all" | "done" | "pending">("all");
 
@@ -161,13 +161,13 @@ export default function HabitsScreen() {
     return list;
   };
 
-  const handleDelete = (id: string) => {
-    Alert.alert("Delete Habit", "Remove this habit from your routine?", [
+  const handleDelete = (habit: { id: string; name: string }) => {
+    Alert.alert("Delete Habit", `Remove "${habit.name}" from your routine?`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
         style: "destructive",
-        onPress: () => { deleteHabit(id); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); },
+        onPress: () => { deleteHabit(habit.id); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); },
       },
     ]);
   };
@@ -217,7 +217,8 @@ export default function HabitsScreen() {
                   <HabitCard
                     habit={habit}
                     onComplete={completeHabit}
-                    onPress={() => handleDelete(habit.id)}
+                    onUncomplete={uncompleteHabit}
+                    onLongPress={handleDelete}
                   />
                   {index < arr.length - 1 && (
                     <View style={[styles.separator, { backgroundColor: colors.border }]} />
@@ -237,7 +238,8 @@ export default function HabitsScreen() {
                   <HabitCard
                     habit={habit}
                     onComplete={completeHabit}
-                    onPress={() => handleDelete(habit.id)}
+                    onUncomplete={uncompleteHabit}
+                    onLongPress={handleDelete}
                   />
                   {index < arr.length - 1 && (
                     <View style={[styles.separator, { backgroundColor: colors.border }]} />
