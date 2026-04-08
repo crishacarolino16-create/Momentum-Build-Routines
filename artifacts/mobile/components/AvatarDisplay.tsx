@@ -1,3 +1,8 @@
+/**
+ * AvatarDisplay — Mii-inspired human athlete avatar rendered in SVG.
+ * Big expressive head, hair with back + front-bang layers, beards for masculine,
+ * gender-distinct hourglass vs V-taper bodies, animated bounce.
+ */
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, View, ViewStyle } from "react-native";
 import Svg, {
@@ -13,6 +18,8 @@ import Svg, {
 
 import { Avatar, AvatarState } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
+
+// ─── Palette exports (used by builder) ───────────────────────────────────────
 
 export const SKIN_TONES_LIST = [
   "#FDDBB4", "#F5CBA7", "#F0C090", "#E8A87C",
@@ -38,6 +45,10 @@ export const GEAR_COLORS_LIST = [
   "#D4AF37", "#EC4899", "#06B6D4", "#84CC16",
 ];
 
+export const FACIAL_HAIR_NAMES = ["None", "Stubble", "Mustache", "Goatee", "Full Beard"];
+
+// ─── State helpers ────────────────────────────────────────────────────────────
+
 export function getAvatarStateColor(
   state: AvatarState,
   primary: string,
@@ -62,249 +73,261 @@ export function getAvatarStateLabel(state: AvatarState): string {
   }
 }
 
-// ─── Body geometry ────────────────────────────────────────────────────────────
-
-interface BodyGeo {
-  shoulderHW: number; // half-width of shoulders from center
-  waistHW: number;
-  hipHW: number;
-  thighW: number;
-  calfW: number;
-  armW: number;
-  forearmW: number;
-}
-
-function getBodyGeo(build: string, gender: string): BodyGeo {
-  const isFem = gender === "feminine";
-  const base: Record<string, BodyGeo> = {
-    lean: {
-      shoulderHW: isFem ? 28 : 34,
-      waistHW: isFem ? 18 : 20,
-      hipHW: isFem ? 30 : 24,
-      thighW: isFem ? 13 : 12,
-      calfW: isFem ? 10 : 10,
-      armW: isFem ? 9 : 10,
-      forearmW: isFem ? 7 : 8,
-    },
-    athletic: {
-      shoulderHW: isFem ? 33 : 42,
-      waistHW: isFem ? 20 : 26,
-      hipHW: isFem ? 36 : 30,
-      thighW: isFem ? 16 : 15,
-      calfW: isFem ? 12 : 12,
-      armW: isFem ? 11 : 13,
-      forearmW: isFem ? 9 : 10,
-    },
-    stocky: {
-      shoulderHW: isFem ? 38 : 50,
-      waistHW: isFem ? 26 : 34,
-      hipHW: isFem ? 42 : 38,
-      thighW: isFem ? 19 : 18,
-      calfW: isFem ? 14 : 14,
-      armW: isFem ? 14 : 17,
-      forearmW: isFem ? 11 : 13,
-    },
-    broad: {
-      shoulderHW: isFem ? 44 : 58,
-      waistHW: isFem ? 32 : 42,
-      hipHW: isFem ? 48 : 44,
-      thighW: isFem ? 22 : 21,
-      calfW: isFem ? 16 : 16,
-      armW: isFem ? 17 : 21,
-      forearmW: isFem ? 13 : 16,
-    },
-  };
-  return base[build] ?? base.athletic;
-}
-
-// ─── SVG Avatar ───────────────────────────────────────────────────────────────
-
-const VB_W = 200;
-const VB_H = 340;
-const CX = 100; // center x
-
-// Landmark Y positions
-const HEAD_CY = 38;
-const HEAD_RX = 26;
-const HEAD_RY = 30;
-const NECK_TOP = HEAD_CY + HEAD_RY - 4;
-const NECK_BOT = NECK_TOP + 18;
-const SHOULDER_Y = NECK_BOT + 4;
-const TORSO_MID_Y = SHOULDER_Y + 30; // waist approximately
-const HIP_Y = TORSO_MID_Y + 38;
-const CROTCH_Y = HIP_Y + 12;
-const KNEE_Y = CROTCH_Y + 60;
-const ANKLE_Y = KNEE_Y + 58;
-const FOOT_Y = ANKLE_Y + 10;
-
-interface SvgAvatarProps {
-  avatar: Avatar;
-  glowOpacity: Animated.AnimatedInterpolation<string | number>;
-  bounceY: Animated.AnimatedInterpolation<string | number>;
-}
+// ─── Colour utilities ─────────────────────────────────────────────────────────
 
 function darken(hex: string, amount = 20): string {
-  const num = parseInt(hex.replace("#", ""), 16);
-  const r = Math.max(0, (num >> 16) - amount);
-  const g = Math.max(0, ((num >> 8) & 0xff) - amount);
-  const b = Math.max(0, (num & 0xff) - amount);
+  const n = parseInt(hex.replace("#", ""), 16);
+  const r = Math.max(0, (n >> 16) - amount);
+  const g = Math.max(0, ((n >> 8) & 0xff) - amount);
+  const b = Math.max(0, (n & 0xff) - amount);
   return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
 }
 
 function lighten(hex: string, amount = 20): string {
-  const num = parseInt(hex.replace("#", ""), 16);
-  const r = Math.min(255, (num >> 16) + amount);
-  const g = Math.min(255, ((num >> 8) & 0xff) + amount);
-  const b = Math.min(255, (num & 0xff) + amount);
+  const n = parseInt(hex.replace("#", ""), 16);
+  const r = Math.min(255, (n >> 16) + amount);
+  const g = Math.min(255, ((n >> 8) & 0xff) + amount);
+  const b = Math.min(255, (n & 0xff) + amount);
   return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
 }
 
-function buildTorsoPath(geo: BodyGeo, isFem: boolean): string {
-  const lShoulder = CX - geo.shoulderHW;
-  const rShoulder = CX + geo.shoulderHW;
-  const lWaist = CX - geo.waistHW;
-  const rWaist = CX + geo.waistHW;
-  const lHip = CX - geo.hipHW;
-  const rHip = CX + geo.hipHW;
+// ─── SVG layout constants ─────────────────────────────────────────────────────
+
+const VB_W = 200;
+const VB_H = 340;
+const CX = 100; // horizontal center
+
+// Head (Mii-style — large and expressive)
+const H_CY = 52;     // head center Y
+const H_RX = 36;     // head half-width
+const H_RY = 42;     // head half-height
+const H_TOP = H_CY - H_RY; // = 10
+const H_BOT = H_CY + H_RY; // = 94
+
+// Face feature positions (relative to head)
+const EYE_Y = H_CY + 4;    // eye center Y
+const EYE_SEP = 11;          // half-gap between eyes
+const NOSE_Y = H_CY + 18;
+const MOUTH_Y = H_CY + 28;
+const BROW_Y = EYE_Y - 12;
+
+// Neck
+const NECK_TOP = H_BOT - 6;
+const NECK_BOT = NECK_TOP + 20;
+const NECK_HW = 11;  // half-width
+
+// Torso / body landmarks
+const SH_Y = NECK_BOT + 2;   // shoulder top
+const WAIST_Y = SH_Y + 44;
+const HIP_Y = WAIST_Y + 18;
+const CROTCH_Y = HIP_Y + 10;
+const KNEE_Y = CROTCH_Y + 52;
+const ANKLE_Y = KNEE_Y + 48;
+const FOOT_Y = ANKLE_Y + 12;
+
+// ─── Body geometry per build + gender ────────────────────────────────────────
+
+interface BodyGeo {
+  shHW: number;   // shoulder half-width
+  waistHW: number;
+  hipHW: number;
+  thighHW: number;
+  calfHW: number;
+  upperArmW: number;
+  foreArmW: number;
+}
+
+function getGeo(build: string, gender: string): BodyGeo {
+  const f = gender === "feminine";
+  const g: Record<string, BodyGeo> = {
+    lean: {
+      shHW: f ? 26 : 32, waistHW: f ? 16 : 18, hipHW: f ? 28 : 22,
+      thighHW: f ? 10 : 9, calfHW: f ? 7 : 7, upperArmW: f ? 8 : 9, foreArmW: f ? 6 : 7,
+    },
+    athletic: {
+      shHW: f ? 32 : 42, waistHW: f ? 19 : 25, hipHW: f ? 34 : 28,
+      thighHW: f ? 13 : 13, calfHW: f ? 9 : 9, upperArmW: f ? 10 : 13, foreArmW: f ? 8 : 10,
+    },
+    stocky: {
+      shHW: f ? 38 : 50, waistHW: f ? 26 : 34, hipHW: f ? 40 : 36,
+      thighHW: f ? 16 : 16, calfHW: f ? 11 : 11, upperArmW: f ? 13 : 17, foreArmW: f ? 10 : 13,
+    },
+    broad: {
+      shHW: f ? 44 : 58, waistHW: f ? 32 : 42, hipHW: f ? 46 : 42,
+      thighHW: f ? 19 : 19, calfHW: f ? 13 : 13, upperArmW: f ? 16 : 21, foreArmW: f ? 12 : 16,
+    },
+  };
+  return g[build] ?? g.athletic;
+}
+
+// ─── Body SVG paths ───────────────────────────────────────────────────────────
+
+function torsoPath(geo: BodyGeo, isFem: boolean): string {
+  const ls = CX - geo.shHW, rs = CX + geo.shHW;
+  const lw = CX - geo.waistHW, rw = CX + geo.waistHW;
+  const lh = CX - geo.hipHW, rh = CX + geo.hipHW;
 
   if (isFem) {
-    // Hourglass: wide shoulders → narrow waist → wide hips
+    // hourglass: wide shoulder → narrow waist → wide hip
     return [
-      `M ${lShoulder} ${SHOULDER_Y}`,
-      `C ${lShoulder} ${TORSO_MID_Y - 10}, ${lWaist} ${TORSO_MID_Y - 5}, ${lWaist} ${TORSO_MID_Y}`,
-      `C ${lWaist} ${TORSO_MID_Y + 10}, ${lHip} ${HIP_Y - 10}, ${lHip} ${HIP_Y}`,
-      `L ${rHip} ${HIP_Y}`,
-      `C ${rHip} ${HIP_Y - 10}, ${rWaist} ${TORSO_MID_Y + 10}, ${rWaist} ${TORSO_MID_Y}`,
-      `C ${rWaist} ${TORSO_MID_Y - 5}, ${rShoulder} ${TORSO_MID_Y - 10}, ${rShoulder} ${SHOULDER_Y}`,
+      `M ${ls} ${SH_Y}`,
+      `C ${ls - 2} ${SH_Y + 16} ${lw - 2} ${WAIST_Y - 8} ${lw} ${WAIST_Y}`,
+      `C ${lw} ${WAIST_Y + 10} ${lh + 2} ${HIP_Y - 8} ${lh} ${HIP_Y}`,
+      `L ${rh} ${HIP_Y}`,
+      `C ${rh - 2} ${HIP_Y - 8} ${rw} ${WAIST_Y + 10} ${rw} ${WAIST_Y}`,
+      `C ${rw + 2} ${WAIST_Y - 8} ${rs + 2} ${SH_Y + 16} ${rs} ${SH_Y}`,
       `Z`,
     ].join(" ");
   } else {
-    // V-taper: wide shoulders → narrower at hips
+    // V-taper: wide shoulders → narrow waist → medium hip
     return [
-      `M ${lShoulder} ${SHOULDER_Y}`,
-      `C ${lShoulder} ${TORSO_MID_Y}, ${lWaist} ${TORSO_MID_Y}, ${lWaist} ${TORSO_MID_Y}`,
-      `C ${lWaist} ${TORSO_MID_Y + 8}, ${lHip} ${HIP_Y - 5}, ${lHip} ${HIP_Y}`,
-      `L ${rHip} ${HIP_Y}`,
-      `C ${rHip} ${HIP_Y - 5}, ${rWaist} ${TORSO_MID_Y + 8}, ${rWaist} ${TORSO_MID_Y}`,
-      `C ${rWaist} ${TORSO_MID_Y}, ${rShoulder} ${TORSO_MID_Y}, ${rShoulder} ${SHOULDER_Y}`,
+      `M ${ls} ${SH_Y}`,
+      `C ${ls - 2} ${WAIST_Y - 10} ${lw - 2} ${WAIST_Y} ${lw} ${WAIST_Y}`,
+      `C ${lw} ${WAIST_Y + 6} ${lh + 2} ${HIP_Y - 4} ${lh} ${HIP_Y}`,
+      `L ${rh} ${HIP_Y}`,
+      `C ${rh - 2} ${HIP_Y - 4} ${rw} ${WAIST_Y + 6} ${rw} ${WAIST_Y}`,
+      `C ${rw + 2} ${WAIST_Y} ${rs + 2} ${WAIST_Y - 10} ${rs} ${SH_Y}`,
       `Z`,
     ].join(" ");
   }
 }
 
-function buildArmPath(geo: BodyGeo, side: "left" | "right"): string {
-  const sign = side === "left" ? -1 : 1;
-  const sx = CX + sign * geo.shoulderHW; // shoulder point
-  const aw = geo.armW;
-  const fw = geo.forearmW;
-  const elbowY = SHOULDER_Y + 38;
-  const handY = elbowY + 36;
-
-  const outerX = sx + sign * 4;
-  const innerX = sx - sign * 2;
+function legPath(geo: BodyGeo, side: "left" | "right"): string {
+  const s = side === "left" ? -1 : 1;
+  const hx = CX + s * geo.hipHW * 0.52;
+  const tw = geo.thighHW;
+  const cw = geo.calfHW;
 
   return [
-    `M ${innerX} ${SHOULDER_Y + 6}`,
-    `C ${innerX - sign * 2} ${elbowY - 8}, ${outerX - sign * fw} ${elbowY - 4}, ${outerX - sign * fw} ${elbowY}`,
-    `C ${outerX - sign * fw} ${elbowY + 4}, ${outerX - sign * fw * 0.8} ${handY - 4}, ${outerX - sign * fw * 0.6} ${handY}`,
-    `L ${outerX + sign * fw * 0.4} ${handY}`,
-    `C ${outerX + sign * fw * 0.6} ${elbowY + 4}, ${outerX + sign * aw * 0.8} ${elbowY}, ${outerX + sign * aw} ${elbowY}`,
-    `C ${outerX + sign * aw} ${elbowY - 8}, ${innerX + sign * aw * 0.5} ${SHOULDER_Y + 4}, ${innerX + sign * aw * 0.5} ${SHOULDER_Y + 6}`,
+    `M ${hx - tw} ${CROTCH_Y}`,
+    `C ${hx - tw - 1} ${KNEE_Y - 12} ${hx - cw - 1} ${KNEE_Y} ${hx - cw} ${KNEE_Y}`,
+    `C ${hx - cw + 1} ${KNEE_Y + 10} ${hx - cw + 1} ${ANKLE_Y - 4} ${hx - cw + 2} ${ANKLE_Y}`,
+    `L ${hx + cw - 2} ${ANKLE_Y}`,
+    `C ${hx + cw - 1} ${ANKLE_Y - 4} ${hx + cw - 1} ${KNEE_Y + 10} ${hx + cw} ${KNEE_Y}`,
+    `C ${hx + cw + 1} ${KNEE_Y} ${hx + tw + 1} ${KNEE_Y - 12} ${hx + tw} ${CROTCH_Y}`,
     `Z`,
   ].join(" ");
 }
 
-function buildLegPath(geo: BodyGeo, side: "left" | "right"): string {
-  const sign = side === "left" ? -1 : 1;
-  const hipX = CX + sign * (geo.hipHW * 0.5);
-  const tw = geo.thighW;
-  const cw = geo.calfW;
-  const lx = hipX - tw * 0.5;
-  const rx = hipX + tw * 0.5;
+// ─── Hair (back layer — rendered behind head) ─────────────────────────────────
 
-  return [
-    `M ${lx} ${CROTCH_Y}`,
-    `C ${lx - 2} ${KNEE_Y - 10}, ${lx} ${KNEE_Y - 5}, ${hipX - cw * 0.6} ${KNEE_Y}`,
-    `C ${hipX - cw * 0.5} ${KNEE_Y + 10}, ${hipX - cw * 0.45} ${ANKLE_Y - 5}, ${hipX - cw * 0.35} ${ANKLE_Y}`,
-    `L ${hipX + cw * 0.35} ${ANKLE_Y}`,
-    `C ${hipX + cw * 0.45} ${ANKLE_Y - 5}, ${hipX + cw * 0.5} ${KNEE_Y + 10}, ${hipX + cw * 0.6} ${KNEE_Y}`,
-    `C ${rx} ${KNEE_Y - 5}, ${rx + 2} ${KNEE_Y - 10}, ${rx} ${CROTCH_Y}`,
-    `Z`,
-  ].join(" ");
+function HairBack({ style, color }: { style: number; color: string }) {
+  const dark = darken(color, 20);
+  switch (style) {
+    case 3: // Long — big back panel
+      return (
+        <G>
+          <Path
+            d={`M ${CX - H_RX - 4} ${H_CY + 4} C ${CX - H_RX - 14} ${SH_Y + 10} ${CX - H_RX - 10} ${SH_Y + 40} ${CX - H_RX} ${SH_Y + 70} L ${CX + H_RX} ${SH_Y + 70} C ${CX + H_RX + 10} ${SH_Y + 40} ${CX + H_RX + 14} ${SH_Y + 10} ${CX + H_RX + 4} ${H_CY + 4} A ${H_RX + 6} ${H_RY + 6} 0 0 0 ${CX - H_RX - 4} ${H_CY + 4} Z`}
+            fill={color}
+          />
+          <Path
+            d={`M ${CX - 10} ${H_BOT - 4} C ${CX - 12} ${SH_Y + 20} ${CX - 10} ${SH_Y + 50} ${CX - 8} ${SH_Y + 72} L ${CX + 8} ${SH_Y + 72} C ${CX + 10} ${SH_Y + 50} ${CX + 12} ${SH_Y + 20} ${CX + 10} ${H_BOT - 4} Z`}
+            fill={dark}
+          />
+        </G>
+      );
+    case 5: // Braids
+      return (
+        <G>
+          <Path
+            d={`M ${CX - H_RX} ${H_CY} A ${H_RX + 4} ${H_RY + 4} 0 0 1 ${CX + H_RX} ${H_CY} L ${CX + H_RX + 6} ${H_TOP + 4} A ${H_RX + 8} ${H_RY + 8} 0 0 0 ${CX - H_RX - 6} ${H_TOP + 4} Z`}
+            fill={color}
+          />
+          {[-18, -6, 6, 18].map((ox, i) => (
+            <Path
+              key={i}
+              d={`M ${CX + ox} ${H_BOT - 4} C ${CX + ox - 3} ${SH_Y + 20} ${CX + ox + 3} ${SH_Y + 50} ${CX + ox} ${SH_Y + 65}`}
+              stroke={i % 2 === 0 ? color : dark}
+              strokeWidth={5}
+              fill="none"
+              strokeLinecap="round"
+            />
+          ))}
+        </G>
+      );
+    default:
+      return null;
+  }
 }
 
-function HairPath({
-  style,
-  color,
-  isFem,
-}: {
-  style: number;
-  color: string;
-  isFem: boolean;
-}) {
-  const hair = darken(color, 0);
-  const darkHair = darken(color, 25);
+// ─── Hair (front layer — bangs rendered over head) ─────────────────────────────
+
+function HairFront({ style, color, isFem }: { style: number; color: string; isFem: boolean }) {
+  const dark = darken(color, 20);
+  const light = lighten(color, 10);
 
   switch (style) {
-    case 0: // Buzz cut
+    case 0: // Buzz — tight cap, no bangs
+      return (
+        <Path
+          d={`M ${CX - H_RX + 2} ${H_CY - 2} A ${H_RX} ${H_RY + 4} 0 0 1 ${CX + H_RX - 2} ${H_CY - 2} L ${CX + H_RX + 2} ${H_TOP + 6} A ${H_RX + 4} ${H_RY + 2} 0 0 0 ${CX - H_RX - 2} ${H_TOP + 6} Z`}
+          fill={color}
+        />
+      );
+
+    case 1: // Short crop — slight front fringe
       return (
         <G>
           <Path
-            d={`M ${CX - HEAD_RX + 2} ${HEAD_CY} A ${HEAD_RX - 2} ${HEAD_RY} 0 0 1 ${CX + HEAD_RX - 2} ${HEAD_CY} L ${CX + HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY} 0 0 0 ${CX - HEAD_RX} ${HEAD_CY + 4} Z`}
-            fill={hair}
+            d={`M ${CX - H_RX - 2} ${H_CY - 4} A ${H_RX + 4} ${H_RY + 6} 0 0 1 ${CX + H_RX + 2} ${H_CY - 4} L ${CX + H_RX + 4} ${H_TOP + 4} A ${H_RX + 6} ${H_RY + 4} 0 0 0 ${CX - H_RX - 4} ${H_TOP + 4} Z`}
+            fill={color}
+          />
+          {/* Slight fringe across forehead */}
+          <Path
+            d={`M ${CX - H_RX + 6} ${H_TOP + 22} Q ${CX} ${H_TOP + 14} ${CX + H_RX - 6} ${H_TOP + 22}`}
+            stroke={dark}
+            strokeWidth={5}
+            fill="none"
+            strokeLinecap="round"
           />
         </G>
       );
 
-    case 1: // Short crop
+    case 2: // Medium — full bangs across forehead
       return (
         <G>
           <Path
-            d={`M ${CX - HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY + 2} 0 0 1 ${CX + HEAD_RX} ${HEAD_CY + 4} L ${CX + HEAD_RX + 2} ${HEAD_CY - 2} A ${HEAD_RX + 4} ${HEAD_RY + 4} 0 0 0 ${CX - HEAD_RX - 2} ${HEAD_CY - 2} Z`}
-            fill={hair}
+            d={`M ${CX - H_RX - 4} ${H_CY} A ${H_RX + 6} ${H_RY + 8} 0 0 1 ${CX + H_RX + 4} ${H_CY} L ${CX + H_RX + 6} ${H_TOP + 2} C ${CX + 20} ${H_TOP - 6} ${CX - 20} ${H_TOP - 6} ${CX - H_RX - 6} ${H_TOP + 2} Z`}
+            fill={color}
+          />
+          {/* Bangs panel — covers forehead */}
+          <Path
+            d={`M ${CX - H_RX - 2} ${H_CY + 2} C ${CX - H_RX} ${H_CY - 8} ${CX - 12} ${H_TOP + 22} ${CX - 4} ${H_TOP + 26} Q ${CX + 4} ${H_TOP + 28} ${CX + 12} ${H_TOP + 24} C ${CX + H_RX} ${H_TOP + 20} ${CX + H_RX} ${H_CY - 6} ${CX + H_RX + 2} ${H_CY + 2}`}
+            fill={isFem ? light : dark}
+            opacity={0.9}
           />
         </G>
       );
 
-    case 2: // Medium
+    case 3: // Long — swept side bangs over forehead
       return (
         <G>
+          {/* Cap */}
           <Path
-            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} A ${HEAD_RX + 4} ${HEAD_RY + 6} 0 0 1 ${CX + HEAD_RX + 3} ${HEAD_CY + 8} L ${CX + HEAD_RX + 4} ${HEAD_CY - 4} C ${CX + 14} ${HEAD_CY - 32} ${CX - 14} ${HEAD_CY - 32} ${CX - HEAD_RX - 4} ${HEAD_CY - 4} Z`}
-            fill={hair}
+            d={`M ${CX - H_RX - 4} ${H_CY} A ${H_RX + 6} ${H_RY + 8} 0 0 1 ${CX + H_RX + 4} ${H_CY} L ${CX + H_RX + 8} ${H_TOP} C ${CX + 18} ${H_TOP - 8} ${CX - 18} ${H_TOP - 8} ${CX - H_RX - 8} ${H_TOP} Z`}
+            fill={color}
           />
-          {/* Ear-level strands */}
+          {/* Swept bangs (off-center for style) */}
           <Path
-            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} C ${CX - HEAD_RX - 8} ${NECK_TOP - 4} ${CX - HEAD_RX - 6} ${NECK_TOP + 6} ${CX - HEAD_RX - 2} ${NECK_TOP + 10}`}
-            stroke={hair} strokeWidth="6" fill="none" strokeLinecap="round"
+            d={`M ${CX - H_RX + 2} ${H_CY - 2} C ${CX - H_RX + 4} ${H_TOP + 18} ${CX - 8} ${H_TOP + 28} ${CX + 4} ${H_TOP + 30} C ${CX + 12} ${H_TOP + 32} ${CX + H_RX - 4} ${H_TOP + 26} ${CX + H_RX + 2} ${H_CY}`}
+            fill={dark}
+            opacity={0.85}
           />
+          {/* Side strands */}
           <Path
-            d={`M ${CX + HEAD_RX + 3} ${HEAD_CY + 8} C ${CX + HEAD_RX + 8} ${NECK_TOP - 4} ${CX + HEAD_RX + 6} ${NECK_TOP + 6} ${CX + HEAD_RX + 2} ${NECK_TOP + 10}`}
-            stroke={hair} strokeWidth="6" fill="none" strokeLinecap="round"
-          />
-        </G>
-      );
-
-    case 3: // Long
-      return (
-        <G>
-          <Path
-            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} A ${HEAD_RX + 4} ${HEAD_RY + 6} 0 0 1 ${CX + HEAD_RX + 3} ${HEAD_CY + 8} L ${CX + HEAD_RX + 5} ${HEAD_CY - 4} C ${CX + 16} ${HEAD_CY - 34} ${CX - 16} ${HEAD_CY - 34} ${CX - HEAD_RX - 5} ${HEAD_CY - 4} Z`}
-            fill={hair}
-          />
-          {/* Long strands on sides */}
-          <Path
-            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 6} C ${CX - HEAD_RX - 12} ${SHOULDER_Y} ${CX - HEAD_RX - 8} ${SHOULDER_Y + 20} ${CX - HEAD_RX - 4} ${SHOULDER_Y + 40}`}
-            stroke={hair} strokeWidth="10" fill="none" strokeLinecap="round"
+            d={`M ${CX - H_RX - 4} ${H_CY + 6} C ${CX - H_RX - 10} ${H_CY + 22} ${CX - H_RX - 8} ${SH_Y + 4} ${CX - H_RX - 2} ${SH_Y + 14}`}
+            stroke={color}
+            strokeWidth={8}
+            fill="none"
+            strokeLinecap="round"
           />
           <Path
-            d={`M ${CX + HEAD_RX + 3} ${HEAD_CY + 6} C ${CX + HEAD_RX + 12} ${SHOULDER_Y} ${CX + HEAD_RX + 8} ${SHOULDER_Y + 20} ${CX + HEAD_RX + 4} ${SHOULDER_Y + 40}`}
-            stroke={hair} strokeWidth="10" fill="none" strokeLinecap="round"
-          />
-          {/* Center back panel */}
-          <Path
-            d={`M ${CX - 10} ${NECK_TOP} C ${CX - 14} ${SHOULDER_Y + 10} ${CX - 12} ${SHOULDER_Y + 30} ${CX - 8} ${SHOULDER_Y + 48} L ${CX + 8} ${SHOULDER_Y + 48} C ${CX + 12} ${SHOULDER_Y + 30} ${CX + 14} ${SHOULDER_Y + 10} ${CX + 10} ${NECK_TOP} Z`}
-            fill={darkHair}
+            d={`M ${CX + H_RX + 4} ${H_CY + 6} C ${CX + H_RX + 10} ${H_CY + 22} ${CX + H_RX + 8} ${SH_Y + 4} ${CX + H_RX + 2} ${SH_Y + 14}`}
+            stroke={color}
+            strokeWidth={8}
+            fill="none"
+            strokeLinecap="round"
           />
         </G>
       );
@@ -312,32 +335,22 @@ function HairPath({
     case 4: // Curly / Afro
       return (
         <G>
-          <Circle cx={CX} cy={HEAD_CY - 20} r={HEAD_RX + 8} fill={hair} />
-          <Circle cx={CX - HEAD_RX + 4} cy={HEAD_CY - 6} r={HEAD_RX - 2} fill={hair} />
-          <Circle cx={CX + HEAD_RX - 4} cy={HEAD_CY - 6} r={HEAD_RX - 2} fill={hair} />
-          <Circle cx={CX - 4} cy={HEAD_CY - 26} r={HEAD_RX - 4} fill={darkHair} />
-          <Circle cx={CX + 10} cy={HEAD_CY - 18} r={HEAD_RX - 8} fill={lighten(hair, 10)} />
+          <Circle cx={CX} cy={H_CY - 22} r={H_RX + 10} fill={color} />
+          <Circle cx={CX - H_RX + 2} cy={H_CY - 8} r={H_RX - 2} fill={color} />
+          <Circle cx={CX + H_RX - 2} cy={H_CY - 8} r={H_RX - 2} fill={color} />
+          <Circle cx={CX} cy={H_CY - 30} r={H_RX - 4} fill={dark} opacity={0.4} />
+          <Circle cx={CX + 14} cy={H_CY - 16} r={H_RX - 10} fill={light} opacity={0.3} />
         </G>
       );
 
-    case 5: // Braids / Locs
+    case 5: // Braids — bangs over forehead
       return (
         <G>
+          {/* Bangs across forehead */}
           <Path
-            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} A ${HEAD_RX + 4} ${HEAD_RY + 6} 0 0 1 ${CX + HEAD_RX + 3} ${HEAD_CY + 8} L ${CX + HEAD_RX + 5} ${HEAD_CY - 4} C ${CX + 16} ${HEAD_CY - 34} ${CX - 16} ${HEAD_CY - 34} ${CX - HEAD_RX - 5} ${HEAD_CY - 4} Z`}
-            fill={hair}
+            d={`M ${CX - H_RX - 2} ${H_CY} C ${CX - H_RX} ${H_CY - 6} ${CX - 10} ${H_TOP + 22} ${CX - 4} ${H_TOP + 26} L ${CX + 4} ${H_TOP + 26} C ${CX + 10} ${H_TOP + 22} ${CX + H_RX} ${H_CY - 6} ${CX + H_RX + 2} ${H_CY}`}
+            fill={color}
           />
-          {/* Braid strands */}
-          {[-14, -6, 2, 10, 18].map((offset, i) => (
-            <Path
-              key={i}
-              d={`M ${CX + offset} ${NECK_TOP - 2} C ${CX + offset - 2} ${SHOULDER_Y} ${CX + offset + 2} ${SHOULDER_Y + 20} ${CX + offset} ${SHOULDER_Y + 50}`}
-              stroke={i % 2 === 0 ? hair : darkHair}
-              strokeWidth="4"
-              fill="none"
-              strokeLinecap="round"
-            />
-          ))}
         </G>
       );
 
@@ -345,311 +358,368 @@ function HairPath({
       return (
         <G>
           <Path
-            d={`M ${CX - 8} ${HEAD_CY + 6} L ${CX - 12} ${HEAD_CY - 20} C ${CX - 8} ${HEAD_CY - 38} ${CX + 8} ${HEAD_CY - 38} ${CX + 12} ${HEAD_CY - 20} L ${CX + 8} ${HEAD_CY + 6} Z`}
-            fill={hair}
+            d={`M ${CX - 9} ${H_CY + 2} L ${CX - 14} ${H_TOP - 10} C ${CX - 8} ${H_TOP - 22} ${CX + 8} ${H_TOP - 22} ${CX + 14} ${H_TOP - 10} L ${CX + 9} ${H_CY + 2} Z`}
+            fill={color}
           />
-          {/* Shaved sides (dark stubble) */}
+          {/* Shaved sides */}
           <Path
-            d={`M ${CX - HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY} 0 0 1 ${CX - 8} ${HEAD_CY + 6} L ${CX - 8} ${HEAD_CY - 10} A ${HEAD_RX - 4} ${HEAD_RY - 4} 0 0 0 ${CX - HEAD_RX + 2} ${HEAD_CY} Z`}
-            fill={darken(color, 60)}
-            opacity={0.3}
+            d={`M ${CX - 9} ${H_CY + 2} A ${H_RX} ${H_RY} 0 0 0 ${CX - H_RX} ${H_CY} L ${CX - H_RX + 4} ${H_TOP + 8} L ${CX - 10} ${H_TOP + 14} Z`}
+            fill={darken(color, 50)}
+            opacity={0.25}
           />
           <Path
-            d={`M ${CX + HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY} 0 0 0 ${CX + 8} ${HEAD_CY + 6} L ${CX + 8} ${HEAD_CY - 10} A ${HEAD_RX - 4} ${HEAD_RY - 4} 0 0 1 ${CX + HEAD_RX - 2} ${HEAD_CY} Z`}
-            fill={darken(color, 60)}
-            opacity={0.3}
-          />
-        </G>
-      );
-
-    case 7: // Shaved / Bald
-    default:
-      return (
-        <G>
-          <Path
-            d={`M ${CX - HEAD_RX + 4} ${HEAD_CY + 2} A ${HEAD_RX - 4} ${HEAD_RY - 2} 0 0 1 ${CX + HEAD_RX - 4} ${HEAD_CY + 2} L ${CX + HEAD_RX - 2} ${HEAD_CY - 2} A ${HEAD_RX} ${HEAD_RY} 0 0 0 ${CX - HEAD_RX + 2} ${HEAD_CY - 2} Z`}
-            fill={darken(color, 20)}
+            d={`M ${CX + 9} ${H_CY + 2} A ${H_RX} ${H_RY} 0 0 1 ${CX + H_RX} ${H_CY} L ${CX + H_RX - 4} ${H_TOP + 8} L ${CX + 10} ${H_TOP + 14} Z`}
+            fill={darken(color, 50)}
             opacity={0.25}
           />
         </G>
       );
+
+    case 7: // Shaved / bald — just a hint of stubble
+    default:
+      return (
+        <Ellipse
+          cx={CX}
+          cy={H_TOP + 4}
+          rx={H_RX + 2}
+          ry={6}
+          fill={darken(color, 30)}
+          opacity={0.2}
+        />
+      );
   }
 }
+
+// ─── Face features ─────────────────────────────────────────────────────────────
 
 function FaceFeatures({
   skinTone,
   eyeColor,
   hairColor,
   isFem,
+  facialHair,
 }: {
   skinTone: string;
   eyeColor: string;
   hairColor: string;
   isFem: boolean;
+  facialHair: number;
 }) {
-  const eyeY = HEAD_CY + 6;
-  const eyeSpacing = 9;
-  const eyeRX = isFem ? 8 : 7;
-  const eyeRY = isFem ? 5.5 : 4.5;
-  const shadowColor = darken(skinTone, 18);
-  const browPeak = eyeY - eyeRY - (isFem ? 8 : 7);
-  const browBase = eyeY - eyeRY - 5;
+  const shadow = darken(skinTone, 18);
+  const eyeRX = isFem ? 9 : 8;
+  const eyeRY = isFem ? 6.5 : 5.5;
+  const browH = isFem ? 1.8 : 2.4;
+  const browCurve = isFem ? -5 : -3; // arch height above eye
 
   return (
     <G>
-      {/* Eyebrows */}
+      {/* ── Ears ── */}
+      <Ellipse cx={CX - H_RX - 1} cy={H_CY + 6} rx={5} ry={7} fill={skinTone} stroke={shadow} strokeWidth={0.6} />
+      <Ellipse cx={CX + H_RX + 1} cy={H_CY + 6} rx={5} ry={7} fill={skinTone} stroke={shadow} strokeWidth={0.6} />
+
+      {/* ── Eyebrows ── */}
       <Path
-        d={`M ${CX - eyeSpacing - eyeRX + 1} ${browBase} Q ${CX - eyeSpacing} ${browPeak} ${CX - eyeSpacing + eyeRX - 1} ${browBase}`}
-        stroke={hairColor}
-        strokeWidth={isFem ? 1.8 : 2.2}
-        fill="none"
-        strokeLinecap="round"
+        d={`M ${CX - EYE_SEP - eyeRX + 2} ${BROW_Y} Q ${CX - EYE_SEP} ${BROW_Y + browCurve} ${CX - EYE_SEP + eyeRX - 2} ${BROW_Y}`}
+        stroke={hairColor} strokeWidth={browH} fill="none" strokeLinecap="round"
       />
       <Path
-        d={`M ${CX + eyeSpacing - eyeRX + 1} ${browBase} Q ${CX + eyeSpacing} ${browPeak} ${CX + eyeSpacing + eyeRX - 1} ${browBase}`}
-        stroke={hairColor}
-        strokeWidth={isFem ? 1.8 : 2.2}
-        fill="none"
-        strokeLinecap="round"
+        d={`M ${CX + EYE_SEP - eyeRX + 2} ${BROW_Y} Q ${CX + EYE_SEP} ${BROW_Y + browCurve} ${CX + EYE_SEP + eyeRX - 2} ${BROW_Y}`}
+        stroke={hairColor} strokeWidth={browH} fill="none" strokeLinecap="round"
       />
 
-      {/* Eye whites */}
-      <Ellipse cx={CX - eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="white" />
-      <Ellipse cx={CX + eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="white" />
+      {/* ── Eye whites ── */}
+      <Ellipse cx={CX - EYE_SEP} cy={EYE_Y} rx={eyeRX} ry={eyeRY} fill="white" />
+      <Ellipse cx={CX + EYE_SEP} cy={EYE_Y} rx={eyeRX} ry={eyeRY} fill="white" />
 
-      {/* Iris */}
-      <Circle cx={CX - eyeSpacing} cy={eyeY} r={eyeRY * 0.72} fill={eyeColor} />
-      <Circle cx={CX + eyeSpacing} cy={eyeY} r={eyeRY * 0.72} fill={eyeColor} />
+      {/* ── Iris ── */}
+      <Circle cx={CX - EYE_SEP} cy={EYE_Y} r={eyeRY * 0.74} fill={eyeColor} />
+      <Circle cx={CX + EYE_SEP} cy={EYE_Y} r={eyeRY * 0.74} fill={eyeColor} />
 
-      {/* Pupil */}
-      <Circle cx={CX - eyeSpacing} cy={eyeY} r={eyeRY * 0.38} fill="#0a0a0a" />
-      <Circle cx={CX + eyeSpacing} cy={eyeY} r={eyeRY * 0.38} fill="#0a0a0a" />
+      {/* ── Pupil ── */}
+      <Circle cx={CX - EYE_SEP} cy={EYE_Y} r={eyeRY * 0.40} fill="#060606" />
+      <Circle cx={CX + EYE_SEP} cy={EYE_Y} r={eyeRY * 0.40} fill="#060606" />
 
-      {/* Eye highlight */}
-      <Circle cx={CX - eyeSpacing + 2} cy={eyeY - 1.5} r={1.4} fill="rgba(255,255,255,0.85)" />
-      <Circle cx={CX + eyeSpacing + 2} cy={eyeY - 1.5} r={1.4} fill="rgba(255,255,255,0.85)" />
+      {/* ── Eye highlight ── */}
+      <Circle cx={CX - EYE_SEP + 2.5} cy={EYE_Y - 2} r={1.6} fill="rgba(255,255,255,0.88)" />
+      <Circle cx={CX + EYE_SEP + 2.5} cy={EYE_Y - 2} r={1.6} fill="rgba(255,255,255,0.88)" />
 
-      {/* Eyelashes — feminine only */}
+      {/* ── Eye outline ── */}
+      <Ellipse cx={CX - EYE_SEP} cy={EYE_Y} rx={eyeRX} ry={eyeRY} fill="none" stroke={shadow} strokeWidth={0.9} />
+      <Ellipse cx={CX + EYE_SEP} cy={EYE_Y} rx={eyeRX} ry={eyeRY} fill="none" stroke={shadow} strokeWidth={0.9} />
+
+      {/* ── Eyelashes (feminine) ── */}
+      {isFem && [-7, -4, -1, 2, 5, 8].map((dx, i) => (
+        <G key={i}>
+          <Path
+            d={`M ${CX - EYE_SEP + dx} ${EYE_Y - eyeRY + 0.5} L ${CX - EYE_SEP + dx - 0.5} ${EYE_Y - eyeRY - 3}`}
+            stroke={hairColor} strokeWidth={1.1} strokeLinecap="round"
+          />
+          <Path
+            d={`M ${CX + EYE_SEP + dx} ${EYE_Y - eyeRY + 0.5} L ${CX + EYE_SEP + dx - 0.5} ${EYE_Y - eyeRY - 3}`}
+            stroke={hairColor} strokeWidth={1.1} strokeLinecap="round"
+          />
+        </G>
+      ))}
+
+      {/* ── Nose ── */}
+      <Path
+        d={`M ${CX - 4} ${NOSE_Y - 6} C ${CX - 6} ${NOSE_Y} ${CX - 5} ${NOSE_Y + 2} ${CX} ${NOSE_Y + 2} C ${CX + 5} ${NOSE_Y + 2} ${CX + 6} ${NOSE_Y} ${CX + 4} ${NOSE_Y - 6}`}
+        stroke={shadow} strokeWidth={1.3} fill="none" strokeLinecap="round"
+      />
+      {/* Nostrils */}
+      <Circle cx={CX - 4} cy={NOSE_Y + 1} r={1.2} fill={shadow} opacity={0.5} />
+      <Circle cx={CX + 4} cy={NOSE_Y + 1} r={1.2} fill={shadow} opacity={0.5} />
+
+      {/* ── Mouth ── */}
+      {isFem ? (
+        <G>
+          <Path
+            d={`M ${CX - 7} ${MOUTH_Y} Q ${CX} ${MOUTH_Y + 5} ${CX + 7} ${MOUTH_Y}`}
+            stroke={shadow} strokeWidth={1.4} fill="none" strokeLinecap="round"
+          />
+          {/* Lip colour hint */}
+          <Path
+            d={`M ${CX - 5} ${MOUTH_Y + 1} Q ${CX} ${MOUTH_Y + 4} ${CX + 5} ${MOUTH_Y + 1}`}
+            stroke="rgba(180,80,80,0.35)" strokeWidth={2} fill="none" strokeLinecap="round"
+          />
+        </G>
+      ) : (
+        <Path
+          d={`M ${CX - 7} ${MOUTH_Y} Q ${CX} ${MOUTH_Y + 4} ${CX + 7} ${MOUTH_Y}`}
+          stroke={shadow} strokeWidth={1.6} fill="none" strokeLinecap="round"
+        />
+      )}
+
+      {/* ── Cheek blush (feminine) ── */}
       {isFem && (
         <G>
-          {/* Upper lashes left */}
-          {[-6, -4, -2, 0, 2, 4, 6].map((dx, i) => (
-            <Path
-              key={`ll${i}`}
-              d={`M ${CX - eyeSpacing + dx} ${eyeY - eyeRY} L ${CX - eyeSpacing + dx - 0.5 * Math.sign(dx - 0.5)} ${eyeY - eyeRY - 2.5}`}
-              stroke={hairColor}
-              strokeWidth="1"
-              strokeLinecap="round"
-            />
-          ))}
-          {/* Upper lashes right */}
-          {[-6, -4, -2, 0, 2, 4, 6].map((dx, i) => (
-            <Path
-              key={`rl${i}`}
-              d={`M ${CX + eyeSpacing + dx} ${eyeY - eyeRY} L ${CX + eyeSpacing + dx - 0.5 * Math.sign(dx - 0.5)} ${eyeY - eyeRY - 2.5}`}
-              stroke={hairColor}
-              strokeWidth="1"
-              strokeLinecap="round"
-            />
-          ))}
+          <Ellipse cx={CX - EYE_SEP - 5} cy={EYE_Y + 10} rx={7} ry={4.5} fill="rgba(255,100,100,0.14)" />
+          <Ellipse cx={CX + EYE_SEP + 5} cy={EYE_Y + 10} rx={7} ry={4.5} fill="rgba(255,100,100,0.14)" />
         </G>
       )}
 
-      {/* Eye outline / lid */}
-      <Ellipse cx={CX - eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="none" stroke={shadowColor} strokeWidth="0.8" />
-      <Ellipse cx={CX + eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="none" stroke={shadowColor} strokeWidth="0.8" />
-
-      {/* Nose */}
-      <Path
-        d={`M ${CX - 3} ${eyeY + 8} C ${CX - 5} ${eyeY + 13} ${CX - 4} ${eyeY + 15} ${CX} ${eyeY + 15} C ${CX + 4} ${eyeY + 15} ${CX + 5} ${eyeY + 13} ${CX + 3} ${eyeY + 8}`}
-        stroke={shadowColor}
-        strokeWidth="1.2"
-        fill="none"
-        strokeLinecap="round"
-      />
-
-      {/* Mouth */}
-      <Path
-        d={isFem
-          ? `M ${CX - 6} ${eyeY + 21} Q ${CX - 2} ${eyeY + 24} ${CX} ${eyeY + 23} Q ${CX + 2} ${eyeY + 24} ${CX + 6} ${eyeY + 21}`
-          : `M ${CX - 6} ${eyeY + 21} Q ${CX} ${eyeY + 24} ${CX + 6} ${eyeY + 21}`
-        }
-        stroke={shadowColor}
-        strokeWidth={isFem ? 1.4 : 1.6}
-        fill="none"
-        strokeLinecap="round"
-      />
-
-      {/* Cheeks (feminine) */}
-      {isFem && (
-        <G>
-          <Ellipse cx={CX - eyeSpacing - 4} cy={eyeY + 12} rx={6} ry={4} fill="rgba(255,100,100,0.15)" />
-          <Ellipse cx={CX + eyeSpacing + 4} cy={eyeY + 12} rx={6} ry={4} fill="rgba(255,100,100,0.15)" />
-        </G>
+      {/* ── Facial hair (masculine) ── */}
+      {!isFem && facialHair > 0 && (
+        <FacialHair style={facialHair} skinTone={skinTone} hairColor={hairColor} />
       )}
-
-      {/* Ear left */}
-      <Ellipse cx={CX - HEAD_RX - 2} cy={HEAD_CY + 8} rx={4} ry={5.5} fill={skinTone} stroke={shadowColor} strokeWidth="0.5" />
-      {/* Ear right */}
-      <Ellipse cx={CX + HEAD_RX + 2} cy={HEAD_CY + 8} rx={4} ry={5.5} fill={skinTone} stroke={shadowColor} strokeWidth="0.5" />
     </G>
   );
 }
 
+// ─── Facial hair ──────────────────────────────────────────────────────────────
+
+function FacialHair({ style, skinTone, hairColor }: { style: number; skinTone: string; hairColor: string }) {
+  const stubbleColor = darken(hairColor, 0);
+  const jawY = H_BOT - 16;
+  const chinY = H_BOT - 6;
+
+  switch (style) {
+    case 1: // Stubble — dots/texture around jaw
+      return (
+        <G opacity={0.45}>
+          {[-8, -4, 0, 4, 8].map((dx) => (
+            <G key={dx}>
+              <Circle cx={CX + dx} cy={jawY + 4} r={1} fill={stubbleColor} />
+              <Circle cx={CX + dx + 2} cy={jawY + 7} r={1} fill={stubbleColor} />
+              <Circle cx={CX + dx - 2} cy={jawY + 10} r={1} fill={stubbleColor} />
+            </G>
+          ))}
+          {[-10, -6, -2, 2, 6, 10].map((dx) => (
+            <Circle key={dx} cx={CX + dx} cy={jawY} r={0.9} fill={stubbleColor} />
+          ))}
+        </G>
+      );
+
+    case 2: // Mustache
+      return (
+        <Path
+          d={`M ${CX - 9} ${MOUTH_Y - 3} C ${CX - 7} ${MOUTH_Y - 7} ${CX - 2} ${MOUTH_Y - 6} ${CX} ${MOUTH_Y - 4} C ${CX + 2} ${MOUTH_Y - 6} ${CX + 7} ${MOUTH_Y - 7} ${CX + 9} ${MOUTH_Y - 3}`}
+          fill={hairColor}
+        />
+      );
+
+    case 3: // Goatee — mustache + chin patch
+      return (
+        <G>
+          <Path
+            d={`M ${CX - 9} ${MOUTH_Y - 3} C ${CX - 7} ${MOUTH_Y - 7} ${CX - 2} ${MOUTH_Y - 6} ${CX} ${MOUTH_Y - 4} C ${CX + 2} ${MOUTH_Y - 6} ${CX + 7} ${MOUTH_Y - 7} ${CX + 9} ${MOUTH_Y - 3}`}
+            fill={hairColor}
+          />
+          {/* Chin patch */}
+          <Ellipse cx={CX} cy={chinY + 2} rx={6} ry={5} fill={hairColor} />
+          {/* Connector strip */}
+          <Rect x={CX - 2} y={MOUTH_Y + 2} width={4} height={chinY - MOUTH_Y - 2} fill={hairColor} />
+        </G>
+      );
+
+    case 4: // Full beard
+      return (
+        <Path
+          d={`M ${CX - H_RX + 6} ${H_CY + 16} C ${CX - H_RX + 2} ${jawY} ${CX - 10} ${chinY + 4} ${CX} ${chinY + 6} C ${CX + 10} ${chinY + 4} ${CX + H_RX - 2} ${jawY} ${CX + H_RX - 6} ${H_CY + 16} C ${CX + H_RX - 10} ${H_CY + 8} ${CX - H_RX + 10} ${H_CY + 8} ${CX - H_RX + 6} ${H_CY + 16} Z`}
+          fill={hairColor}
+          opacity={0.88}
+        />
+      );
+
+    default:
+      return null;
+  }
+}
+
+// ─── Main SVG figure ──────────────────────────────────────────────────────────
+
 function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
   const colors = useColors();
   const isFem = avatar.gender === "feminine";
-  const geo = getBodyGeo(avatar.build, avatar.gender);
+  const geo = getGeo(avatar.build, avatar.gender);
   const skin = avatar.skinTone;
-  const skinDark = darken(skin, 15);
+  const skinDark = darken(skin, 14);
   const gear = avatar.gearColor;
-  const gearDark = darken(gear, 25);
-  const pantColor = gearDark;
-  const shoeColor = "#1a1a1a";
+  const gearDark = darken(gear, 28);
+  const pant = gearDark;
+  const shoe = "#1c1c1c";
+  const shoeMid = "#333";
 
-  const lShoulder = CX - geo.shoulderHW;
-  const rShoulder = CX + geo.shoulderHW;
-  const neckW = 10;
+  const lSH = CX - geo.shHW;
+  const rSH = CX + geo.shHW;
+  const bustY = SH_Y + 20;
 
-  // Feminine bust indication
-  const bustY = SHOULDER_Y + 22;
+  const facialHair = avatar.facialHair ?? 0;
 
   return (
     <Svg width={VB_W} height={VB_H} viewBox={`0 0 ${VB_W} ${VB_H}`}>
       <Defs>
-        <RadialGradient id="headGrad" cx="45%" cy="35%" r="55%">
-          <Stop offset="0%" stopColor={lighten(skin, 15)} />
+        <RadialGradient id="skinGrad" cx="40%" cy="32%" r="60%">
+          <Stop offset="0%" stopColor={lighten(skin, 18)} />
           <Stop offset="100%" stopColor={skin} />
         </RadialGradient>
-        <RadialGradient id="bodyGrad" cx="50%" cy="30%" r="70%">
-          <Stop offset="0%" stopColor={lighten(gear, 10)} />
+        <RadialGradient id="gearGrad" cx="50%" cy="25%" r="75%">
+          <Stop offset="0%" stopColor={lighten(gear, 12)} />
           <Stop offset="100%" stopColor={gear} />
         </RadialGradient>
       </Defs>
 
-      {/* ── Legs (behind torso) ─────────────── */}
-      <Path d={buildLegPath(geo, "left")} fill={pantColor} />
-      <Path d={buildLegPath(geo, "right")} fill={pantColor} />
+      {/* ── Back hair (behind everything) ─── */}
+      <HairBack style={avatar.hairStyle} color={avatar.hairColor} />
 
-      {/* Knee highlights */}
-      <Circle cx={CX - geo.hipHW * 0.5} cy={KNEE_Y} r={geo.calfW * 0.5 + 1} fill={darken(pantColor, 10)} />
-      <Circle cx={CX + geo.hipHW * 0.5} cy={KNEE_Y} r={geo.calfW * 0.5 + 1} fill={darken(pantColor, 10)} />
+      {/* ── Legs ─────────────────────────── */}
+      <Path d={legPath(geo, "left")} fill={pant} />
+      <Path d={legPath(geo, "right")} fill={pant} />
 
-      {/* Shoes */}
-      {/* Left shoe — rounded rectangle pointing left */}
-      <Rect
-        x={CX - geo.hipHW * 0.5 - geo.calfW * 1.3}
-        y={ANKLE_Y + 2}
-        width={geo.calfW * 2.1}
-        height={FOOT_Y - ANKLE_Y + 4}
-        rx={4}
-        ry={4}
-        fill={shoeColor}
-      />
-      {/* Right shoe — rounded rectangle pointing right */}
-      <Rect
-        x={CX + geo.hipHW * 0.5 - geo.calfW * 0.8}
-        y={ANKLE_Y + 2}
-        width={geo.calfW * 2.1}
-        height={FOOT_Y - ANKLE_Y + 4}
-        rx={4}
-        ry={4}
-        fill={shoeColor}
-      />
-      {/* Shoe soles */}
-      <Rect x={CX - geo.hipHW * 0.5 - geo.calfW * 1.3} y={FOOT_Y + 4} width={geo.calfW * 2.1} height={3} rx={1} fill="#444" />
-      <Rect x={CX + geo.hipHW * 0.5 - geo.calfW * 0.8} y={FOOT_Y + 4} width={geo.calfW * 2.1} height={3} rx={1} fill="#444" />
+      {/* Knee caps */}
+      <Circle cx={CX - geo.hipHW * 0.52} cy={KNEE_Y} r={geo.calfHW + 1.5} fill={darken(pant, 12)} />
+      <Circle cx={CX + geo.hipHW * 0.52} cy={KNEE_Y} r={geo.calfHW + 1.5} fill={darken(pant, 12)} />
 
-      {/* ── Arms (behind torso) ─────────────── */}
-      {/* Left arm skin (forearm) */}
-      <Path d={buildArmPath(geo, "left")} fill={skin} />
-      {/* Right arm skin (forearm) */}
-      <Path d={buildArmPath(geo, "right")} fill={skin} />
-      {/* Left sleeve */}
-      <Path
-        d={[
-          `M ${lShoulder} ${SHOULDER_Y + 6}`,
-          `C ${lShoulder - 4} ${SHOULDER_Y + 20} ${lShoulder - geo.armW - 2} ${SHOULDER_Y + 22} ${lShoulder - geo.armW} ${SHOULDER_Y + 26}`,
-          `L ${lShoulder + 2} ${SHOULDER_Y + 26}`,
-          `C ${lShoulder + 2} ${SHOULDER_Y + 16} ${lShoulder - 2} ${SHOULDER_Y + 10} ${lShoulder} ${SHOULDER_Y + 6}`,
-          `Z`,
-        ].join(" ")}
-        fill={gear}
-      />
-      {/* Right sleeve */}
-      <Path
-        d={[
-          `M ${rShoulder} ${SHOULDER_Y + 6}`,
-          `C ${rShoulder + 4} ${SHOULDER_Y + 20} ${rShoulder + geo.armW + 2} ${SHOULDER_Y + 22} ${rShoulder + geo.armW} ${SHOULDER_Y + 26}`,
-          `L ${rShoulder - 2} ${SHOULDER_Y + 26}`,
-          `C ${rShoulder - 2} ${SHOULDER_Y + 16} ${rShoulder + 2} ${SHOULDER_Y + 10} ${rShoulder} ${SHOULDER_Y + 6}`,
-          `Z`,
-        ].join(" ")}
-        fill={gear}
-      />
+      {/* ── Shoes ────────────────────────── */}
+      {(["left", "right"] as const).map((side) => {
+        const s = side === "left" ? -1 : 1;
+        const ax = CX + s * geo.hipHW * 0.52;
+        const sw = geo.calfHW * 1.8 + 4;
+        const sx = side === "left" ? ax - sw * 0.65 : ax - sw * 0.35;
+        return (
+          <G key={side}>
+            <Rect x={sx} y={ANKLE_Y + 1} width={sw} height={FOOT_Y - ANKLE_Y + 4} rx={5} fill={shoe} />
+            <Rect x={sx} y={FOOT_Y + 3} width={sw} height={3} rx={1.5} fill={shoeMid} />
+          </G>
+        );
+      })}
 
-      {/* ── Torso ──────────────────────────── */}
-      <Path d={buildTorsoPath(geo, isFem)} fill="url(#bodyGrad)" />
+      {/* ── Arms ─────────────────────────── */}
+      {(["left", "right"] as const).map((side) => {
+        const s = side === "left" ? -1 : 1;
+        const ax = CX + s * geo.shHW;
+        const aw = geo.upperArmW;
+        const fw = geo.foreArmW;
+        const elbY = SH_Y + 36;
+        const handY = elbY + 34;
+        return (
+          <G key={side}>
+            {/* Upper arm (jersey sleeve) */}
+            <Path
+              d={[
+                `M ${ax + s * 2} ${SH_Y + 4}`,
+                `C ${ax + s * (aw + 2)} ${SH_Y + 8} ${ax + s * (aw + 4)} ${elbY - 10} ${ax + s * aw} ${elbY}`,
+                `L ${ax - s * 2} ${elbY}`,
+                `C ${ax - s * 2} ${elbY - 10} ${ax - s * 2} ${SH_Y + 10} ${ax - s * 2} ${SH_Y + 4}`,
+                `Z`,
+              ].join(" ")}
+              fill={gear}
+            />
+            {/* Forearm (skin) */}
+            <Path
+              d={[
+                `M ${ax + s * (aw - 1)} ${elbY}`,
+                `C ${ax + s * fw} ${elbY + 10} ${ax + s * fw} ${handY - 6} ${ax + s * (fw - 2)} ${handY}`,
+                `L ${ax - s * 2} ${handY}`,
+                `C ${ax - s * 3} ${handY - 6} ${ax - s * 3} ${elbY + 10} ${ax - s * 2} ${elbY}`,
+                `Z`,
+              ].join(" ")}
+              fill={skin}
+            />
+            {/* Hand */}
+            <Ellipse cx={ax + s * (fw * 0.5 - 1)} cy={handY + 3} rx={fw * 0.7} ry={4} fill={skin} />
+          </G>
+        );
+      })}
+
+      {/* ── Torso ────────────────────────── */}
+      <Path d={torsoPath(geo, isFem)} fill="url(#gearGrad)" />
 
       {/* Jersey details */}
-      {/* Center stripe */}
       <Path
-        d={`M ${CX - 5} ${SHOULDER_Y} L ${CX - 4} ${HIP_Y} L ${CX + 4} ${HIP_Y} L ${CX + 5} ${SHOULDER_Y} Z`}
-        fill="rgba(255,255,255,0.12)"
+        d={`M ${CX - 6} ${SH_Y} L ${CX - 5} ${HIP_Y} L ${CX + 5} ${HIP_Y} L ${CX + 6} ${SH_Y} Z`}
+        fill="rgba(255,255,255,0.11)"
       />
       {/* Collar */}
       <Path
-        d={`M ${CX - 10} ${SHOULDER_Y} Q ${CX} ${SHOULDER_Y + 14} ${CX + 10} ${SHOULDER_Y} L ${CX + 8} ${SHOULDER_Y - 2} Q ${CX} ${SHOULDER_Y + 10} ${CX - 8} ${SHOULDER_Y - 2} Z`}
-        fill={darken(gear, 15)}
+        d={`M ${CX - 12} ${SH_Y} Q ${CX} ${SH_Y + 16} ${CX + 12} ${SH_Y} L ${CX + 10} ${SH_Y - 1} Q ${CX} ${SH_Y + 13} ${CX - 10} ${SH_Y - 1} Z`}
+        fill={darken(gear, 18)}
       />
+      {/* Shoulder seam lines */}
+      <Path d={`M ${lSH} ${SH_Y} L ${lSH + 6} ${SH_Y + 20}`} stroke="rgba(255,255,255,0.15)" strokeWidth={1.5} />
+      <Path d={`M ${rSH} ${SH_Y} L ${rSH - 6} ${SH_Y + 20}`} stroke="rgba(255,255,255,0.15)" strokeWidth={1.5} />
 
-      {/* Feminine bust shape */}
+      {/* Feminine bust shading */}
       {isFem && (
         <G>
           <Path
-            d={`M ${CX - 6} ${bustY} C ${CX - 14} ${bustY + 2} ${CX - 16} ${bustY + 10} ${CX - 10} ${bustY + 12} C ${CX - 4} ${bustY + 14} ${CX - 2} ${bustY + 10} ${CX} ${bustY + 9}`}
-            fill={darken(gear, 8)}
-            opacity={0.6}
+            d={`M ${CX - 4} ${bustY} C ${CX - 14} ${bustY + 4} ${CX - 16} ${bustY + 14} ${CX - 8} ${bustY + 16} C ${CX - 2} ${bustY + 18} ${CX} ${bustY + 12} ${CX} ${bustY + 10}`}
+            fill={darken(gear, 10)} opacity={0.5}
           />
           <Path
-            d={`M ${CX + 6} ${bustY} C ${CX + 14} ${bustY + 2} ${CX + 16} ${bustY + 10} ${CX + 10} ${bustY + 12} C ${CX + 4} ${bustY + 14} ${CX + 2} ${bustY + 10} ${CX} ${bustY + 9}`}
-            fill={darken(gear, 8)}
-            opacity={0.6}
+            d={`M ${CX + 4} ${bustY} C ${CX + 14} ${bustY + 4} ${CX + 16} ${bustY + 14} ${CX + 8} ${bustY + 16} C ${CX + 2} ${bustY + 18} ${CX} ${bustY + 12} ${CX} ${bustY + 10}`}
+            fill={darken(gear, 10)} opacity={0.5}
           />
         </G>
       )}
 
-      {/* ── Neck ───────────────────────────── */}
+      {/* ── Neck ─────────────────────────── */}
       <Path
-        d={`M ${CX - neckW} ${NECK_TOP} C ${CX - neckW} ${NECK_BOT - 4} ${CX - neckW + 2} ${NECK_BOT} ${CX - neckW + 3} ${NECK_BOT} L ${CX + neckW - 3} ${NECK_BOT} C ${CX + neckW - 2} ${NECK_BOT} ${CX + neckW} ${NECK_BOT - 4} ${CX + neckW} ${NECK_TOP} Z`}
+        d={`M ${CX - NECK_HW} ${NECK_TOP + 4} L ${CX - NECK_HW - 1} ${NECK_BOT} Q ${CX} ${NECK_BOT + 3} ${CX + NECK_HW + 1} ${NECK_BOT} L ${CX + NECK_HW} ${NECK_TOP + 4} Z`}
         fill={skin}
       />
 
-      {/* ── Head ───────────────────────────── */}
-      {/* Head shape */}
-      <Ellipse
-        cx={CX}
-        cy={HEAD_CY}
-        rx={HEAD_RX}
-        ry={HEAD_RY}
-        fill="url(#headGrad)"
-      />
+      {/* ── Head ─────────────────────────── */}
+      <Ellipse cx={CX} cy={H_CY} rx={H_RX} ry={H_RY} fill="url(#skinGrad)" />
+      {/* Jaw shadow */}
+      <Ellipse cx={CX} cy={H_BOT - 10} rx={H_RX - 8} ry={8} fill={skinDark} opacity={0.18} />
 
-      {/* Face features */}
+      {/* ── Face features ─────────────────── */}
       <FaceFeatures
         skinTone={skin}
         eyeColor={avatar.eyeColor}
         hairColor={avatar.hairColor}
         isFem={isFem}
+        facialHair={facialHair}
       />
 
-      {/* ── Hair (on top of head) ────────────── */}
-      <HairPath style={avatar.hairStyle} color={avatar.hairColor} isFem={isFem} />
+      {/* ── Front hair (over head) ────────── */}
+      <HairFront style={avatar.hairStyle} color={avatar.hairColor} isFem={isFem} />
     </Svg>
   );
 }
 
-// ─── Animated wrapper ─────────────────────────────────────────────────────────
+// ─── Animated display wrapper ─────────────────────────────────────────────────
 
 interface AvatarDisplayProps {
   avatar: Avatar;
@@ -668,17 +738,17 @@ export function AvatarDisplay({
   const bounceAnim = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
 
-  const sizeMap = { small: 70, medium: 160, large: 240 };
-  const px = sizeMap[size];
-  const aspectH = (px * VB_H) / VB_W;
+  const wMap = { small: 65, medium: 150, large: 220 };
+  const px = wMap[size];
+  const pH = (px * VB_H) / VB_W;
 
   useEffect(() => {
     if (!doAnimate) return;
-    const duration = avatar.state === "peak" ? 500 : avatar.state === "training" ? 700 : 1100;
+    const dur = avatar.state === "peak" ? 520 : avatar.state === "training" ? 720 : 1100;
     const bounce = Animated.loop(
       Animated.sequence([
-        Animated.timing(bounceAnim, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(bounceAnim, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bounceAnim, { toValue: 1, duration: dur, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bounceAnim, { toValue: 0, duration: dur, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     );
     bounce.start();
@@ -697,27 +767,26 @@ export function AvatarDisplay({
   }, [avatar.state, doAnimate]);
 
   const translateY = bounceAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
-  const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.0, 0.35] });
+  const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.38] });
   const glowColor = getAvatarStateColor(avatar.state, colors.orange, colors.gold);
 
   return (
-    <View style={[{ width: px, height: aspectH, alignItems: "center", overflow: "visible" }, style]}>
-      {/* Glow ring for peak state */}
+    <View style={[{ width: px, height: pH, alignItems: "center", overflow: "visible" }, style]}>
       {avatar.state === "peak" && (
         <Animated.View
           style={{
             position: "absolute",
-            top: "15%",
-            width: px * 0.8,
-            height: px * 0.8,
-            borderRadius: px * 0.4,
+            top: "10%",
+            width: px * 0.85,
+            height: px * 0.85,
+            borderRadius: px * 0.425,
             backgroundColor: glowColor,
             opacity: glowOpacity,
             alignSelf: "center",
           }}
         />
       )}
-      <Animated.View style={{ transform: [{ translateY }], width: px, height: aspectH }}>
+      <Animated.View style={{ transform: [{ translateY }], width: px, height: pH }}>
         <HumanSvgAvatar avatar={avatar} />
       </Animated.View>
     </View>

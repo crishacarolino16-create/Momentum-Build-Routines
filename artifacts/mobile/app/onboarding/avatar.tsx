@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AvatarDisplay, EYE_COLORS_LIST, GEAR_COLORS_LIST, HAIR_COLORS_LIST, SKIN_TONES_LIST } from "@/components/AvatarDisplay";
+import { AvatarDisplay, EYE_COLORS_LIST, FACIAL_HAIR_NAMES, GEAR_COLORS_LIST, HAIR_COLORS_LIST, SKIN_TONES_LIST } from "@/components/AvatarDisplay";
 import { useApp } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -90,6 +90,7 @@ export default function AvatarBuilderScreen() {
     eyebrowStyle: 0,
     hairStyle: 1,
     hairColor: "#2C1810",
+    facialHair: 0,
     skinTone: "#C68642",
     expression: "focused" as const,
     archetype: "runner" as const,
@@ -128,6 +129,7 @@ export default function AvatarBuilderScreen() {
 
   const handleRandomize = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const isMasc = currentAvatar.gender !== "feminine";
     setAvatar({
       ...currentAvatar,
       build: BUILDS[Math.floor(Math.random() * BUILDS.length)],
@@ -135,6 +137,7 @@ export default function AvatarBuilderScreen() {
       eyeColor: EYE_COLORS_LIST[Math.floor(Math.random() * EYE_COLORS_LIST.length)],
       hairColor: HAIR_COLORS_LIST[Math.floor(Math.random() * HAIR_COLORS_LIST.length)],
       hairStyle: Math.floor(Math.random() * 8),
+      facialHair: isMasc ? Math.floor(Math.random() * FACIAL_HAIR_NAMES.length) : 0,
       gearColor: GEAR_COLORS_LIST[Math.floor(Math.random() * GEAR_COLORS_LIST.length)],
       state: "training",
     });
@@ -179,18 +182,6 @@ export default function AvatarBuilderScreen() {
       case "face":
         return (
           <View style={styles.tabContent}>
-            <SliderRow
-              label="Expression"
-              value={currentAvatar.expression}
-              onDecrease={() => {
-                const idx = EXPRESSIONS.indexOf(currentAvatar.expression as typeof EXPRESSIONS[number]);
-                if (idx > 0) updateAvatarField("expression", EXPRESSIONS[idx - 1]);
-              }}
-              onIncrease={() => {
-                const idx = EXPRESSIONS.indexOf(currentAvatar.expression as typeof EXPRESSIONS[number]);
-                if (idx < EXPRESSIONS.length - 1) updateAvatarField("expression", EXPRESSIONS[idx + 1]);
-              }}
-            />
             <Text style={[styles.sectionLabel, { color: "rgba(255,255,255,0.5)" }]}>Eye Color</Text>
             <View style={styles.swatchRow}>
               {EYE_COLORS_LIST.map((c) => (
@@ -202,6 +193,20 @@ export default function AvatarBuilderScreen() {
                 />
               ))}
             </View>
+            {currentAvatar.gender !== "feminine" && (
+              <SliderRow
+                label="Facial Hair"
+                value={FACIAL_HAIR_NAMES[currentAvatar.facialHair ?? 0]}
+                onDecrease={() => {
+                  const cur = currentAvatar.facialHair ?? 0;
+                  if (cur > 0) { updateAvatarField("facialHair", cur - 1); Haptics.selectionAsync(); }
+                }}
+                onIncrease={() => {
+                  const cur = currentAvatar.facialHair ?? 0;
+                  if (cur < FACIAL_HAIR_NAMES.length - 1) { updateAvatarField("facialHair", cur + 1); Haptics.selectionAsync(); }
+                }}
+              />
+            )}
           </View>
         );
       case "hair":

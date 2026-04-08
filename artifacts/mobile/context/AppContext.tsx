@@ -34,6 +34,7 @@ export interface Avatar {
   eyebrowStyle: number;
   hairStyle: number;
   hairColor: string;
+  facialHair: number; // 0=none, 1=stubble, 2=mustache, 3=goatee, 4=full beard
   skinTone: string;
   expression: "focused" | "competitive" | "calm" | "intense";
   archetype: SportArchetype;
@@ -129,8 +130,9 @@ const defaultAvatar: Avatar = {
   eyeShape: 0,
   eyeColor: "#4A7AB5",
   eyebrowStyle: 0,
-  hairStyle: 3,
+  hairStyle: 1,
   hairColor: "#2C1810",
+  facialHair: 0,
   skinTone: "#C68642",
   expression: "focused",
   archetype: "runner",
