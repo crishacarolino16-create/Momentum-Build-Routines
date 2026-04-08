@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert,
   Modal,
   Platform,
   Pressable,
@@ -250,6 +249,7 @@ export default function HabitsScreen() {
   const { habits, completeHabit, uncompleteHabit, addHabit, deleteHabit } = useApp();
   const [showAddModal, setShowAddModal] = useState(false);
   const [filter, setFilter] = useState<"all" | "done" | "pending">("all");
+  const [deleteTarget, setDeleteTarget] = useState<Habit | null>(null);
 
   const todayHabits  = habits.filter(isScheduledToday);
   const otherHabits  = habits.filter((h) => !isScheduledToday(h));
@@ -264,21 +264,14 @@ export default function HabitsScreen() {
   };
 
   const handleDelete = (habit: Habit) => {
-    Alert.alert(
-      "Delete Habit",
-      `Permanently remove "${habit.name}"? This cannot be undone.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete Forever",
-          style: "destructive",
-          onPress: () => {
-            deleteHabit(habit.id);
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-          },
-        },
-      ]
-    );
+    setDeleteTarget(habit);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    deleteHabit(deleteTarget.id);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    setDeleteTarget(null);
   };
 
   const renderSection = (title: string, list: Habit[]) => {
@@ -379,6 +372,33 @@ export default function HabitsScreen() {
         onClose={() => setShowAddModal(false)}
         onAdd={addHabit}
       />
+
+      {/* Delete confirmation modal */}
+      <Modal transparent animationType="fade" visible={!!deleteTarget} onRequestClose={() => setDeleteTarget(null)}>
+        <Pressable style={styles.deleteOverlay} onPress={() => setDeleteTarget(null)}>
+          <Pressable onPress={() => {}} style={[styles.deleteDialog, { backgroundColor: colors.card, borderRadius: colors.radius + 4, borderColor: colors.border }]}>
+            <View style={[styles.deleteIconWrap, { backgroundColor: colors.destructive + "15", borderRadius: 30 }]}>
+              <Ionicons name="trash" size={28} color={colors.destructive} />
+            </View>
+            <Text style={[styles.deleteTitle, { color: colors.foreground, fontFamily: "Inter_700Bold" }]}>
+              Delete Habit
+            </Text>
+            <Text style={[styles.deleteBody, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+              Permanently remove "{deleteTarget?.name}"? All streaks and history will be lost. This cannot be undone.
+            </Text>
+            <View style={styles.deleteBtns}>
+              <TouchableOpacity onPress={() => setDeleteTarget(null)}
+                style={[styles.deleteBtn, { backgroundColor: "rgba(255,255,255,0.07)", borderRadius: colors.radius }]}>
+                <Text style={[styles.deleteBtnText, { color: colors.mutedForeground, fontFamily: "Inter_500Medium" }]}>Keep It</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={confirmDelete}
+                style={[styles.deleteBtn, { backgroundColor: colors.destructive, borderRadius: colors.radius }]}>
+                <Text style={[styles.deleteBtnText, { color: "#fff", fontFamily: "Inter_700Bold" }]}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -450,4 +470,14 @@ const styles = StyleSheet.create({
   categoryRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   catChip: { paddingHorizontal: 14, paddingVertical: 7, borderWidth: 1 },
   catText: { fontSize: 13 },
+
+  // Delete dialog
+  deleteOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.65)", alignItems: "center", justifyContent: "center", padding: 28 },
+  deleteDialog: { width: "100%", maxWidth: 360, padding: 24, gap: 14, borderWidth: 1, alignItems: "center" },
+  deleteIconWrap: { width: 60, height: 60, alignItems: "center", justifyContent: "center" },
+  deleteTitle: { fontSize: 18 },
+  deleteBody: { fontSize: 14, lineHeight: 22, textAlign: "center" },
+  deleteBtns: { flexDirection: "row", gap: 10, width: "100%", marginTop: 4 },
+  deleteBtn: { flex: 1, height: 48, alignItems: "center", justifyContent: "center" },
+  deleteBtnText: { fontSize: 15 },
 });

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
 import {
-  Alert,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -18,6 +18,42 @@ import { GradientHeader } from "@/components/GradientHeader";
 import { Avatar, useApp } from "@/context/AppContext";
 import { STORE_CATEGORIES, STORE_ITEMS, StoreItem } from "@/data/storeItems";
 import { useColors } from "@/hooks/useColors";
+
+// ─── In-app confirm dialog (replaces Alert.alert which is blocked in iframes) ──
+
+function ConfirmDialog({
+  visible, title, body, confirmLabel, confirmColor,
+  onConfirm, onCancel,
+}: {
+  visible: boolean;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  confirmColor?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const colors = useColors();
+  if (!visible) return null;
+  return (
+    <Modal transparent animationType="fade" visible={visible} onRequestClose={onCancel}>
+      <Pressable style={styles.dialogOverlay} onPress={onCancel}>
+        <Pressable onPress={() => {}} style={[styles.dialogBox, { backgroundColor: colors.card, borderRadius: colors.radius + 4, borderColor: colors.border }]}>
+          <Text style={[styles.dialogTitle, { color: colors.foreground, fontFamily: "Inter_700Bold" }]}>{title}</Text>
+          <Text style={[styles.dialogBody, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>{body}</Text>
+          <View style={styles.dialogBtns}>
+            <TouchableOpacity onPress={onCancel} style={[styles.dialogBtn, { backgroundColor: "rgba(255,255,255,0.07)", borderRadius: colors.radius }]}>
+              <Text style={[styles.dialogBtnText, { color: colors.mutedForeground, fontFamily: "Inter_500Medium" }]}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={onConfirm} style={[styles.dialogBtn, { backgroundColor: confirmColor ?? colors.orange, borderRadius: colors.radius }]}>
+              <Text style={[styles.dialogBtnText, { color: "#fff", fontFamily: "Inter_700Bold" }]}>{confirmLabel}</Text>
+            </TouchableOpacity>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
 
 // ─── Mini avatar preview ──────────────────────────────────────────────────────
 
@@ -58,7 +94,7 @@ function StoreItemCard({
         </View>
       )}
 
-      {/* Preview area */}
+      {/* Preview */}
       <View style={styles.previewArea}>
         {baseAvatar ? (
           <ItemAvatarPreview item={item} baseAvatar={baseAvatar} />
@@ -77,28 +113,27 @@ function StoreItemCard({
       </Text>
 
       {owned ? (
-        <TouchableOpacity
-          onPress={onEquip}
+        <TouchableOpacity onPress={onEquip}
           style={[styles.actionBtn, {
             backgroundColor: equipped ? colors.gold + "22" : colors.success + "18",
             borderRadius: colors.radius - 2,
           }]}
           activeOpacity={0.8}
         >
-          <Ionicons name={equipped ? "checkmark-circle" : "shirt-outline"} size={14} color={equipped ? colors.gold : colors.success} />
+          <Ionicons name={equipped ? "checkmark-circle" : "shirt-outline"} size={14}
+            color={equipped ? colors.gold : colors.success} />
           <Text style={[styles.actionBtnText, { color: equipped ? colors.gold : colors.success, fontFamily: "Inter_600SemiBold" }]}>
             {equipped ? "Wearing" : "Wear It"}
           </Text>
         </TouchableOpacity>
       ) : (
-        <TouchableOpacity
-          onPress={onBuy}
+        <TouchableOpacity onPress={onBuy}
           style={[styles.actionBtn, { backgroundColor: colors.orange, borderRadius: colors.radius - 2 }]}
           activeOpacity={0.8}
         >
           <Ionicons name="star" size={14} color="#fff" />
           <Text style={[styles.actionBtnText, { color: "#fff", fontFamily: "Inter_600SemiBold" }]}>
-            {item.cost}
+            {item.cost} coins
           </Text>
         </TouchableOpacity>
       )}
@@ -106,9 +141,74 @@ function StoreItemCard({
   );
 }
 
+// ─── "Not enough coins" info sheet ───────────────────────────────────────────
+
+function InsufficientCoinsSheet({ visible, needed, have, onClose }: {
+  visible: boolean; needed: number; have: number; onClose: () => void;
+}) {
+  const colors = useColors();
+  if (!visible) return null;
+  return (
+    <Modal transparent animationType="slide" visible={visible} onRequestClose={onClose}>
+      <Pressable style={styles.dialogOverlay} onPress={onClose}>
+        <Pressable onPress={() => {}} style={[styles.infoSheet, { backgroundColor: colors.card, borderRadius: colors.radius + 4, borderColor: colors.border }]}>
+          <View style={[styles.infoIconCircle, { backgroundColor: colors.gold + "18" }]}>
+            <Ionicons name="star" size={32} color={colors.gold} />
+          </View>
+          <Text style={[styles.infoTitle, { color: colors.foreground, fontFamily: "Inter_700Bold" }]}>
+            Not Enough Coins
+          </Text>
+          <Text style={[styles.infoBody, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
+            You need <Text style={{ color: colors.gold, fontFamily: "Inter_700Bold" }}>{needed}</Text> coins but only have <Text style={{ color: colors.gold, fontFamily: "Inter_700Bold" }}>{have}</Text>. Complete habits daily to earn more!
+          </Text>
+          <View style={styles.earnHints}>
+            {[
+              { icon: "checkmark-circle-outline", label: "Complete all today's habits", coins: "+10" },
+              { icon: "flame-outline",            label: "Keep a 7-day streak",         coins: "+50" },
+              { icon: "log-in-outline",            label: "Daily login bonus",           coins: "+5"  },
+            ].map((h) => (
+              <View key={h.label} style={[styles.earnRow, { borderBottomColor: "rgba(255,255,255,0.06)" }]}>
+                <Ionicons name={h.icon as any} size={16} color={colors.orange} />
+                <Text style={[styles.earnLabel, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>{h.label}</Text>
+                <Text style={[styles.earnCoins, { color: colors.gold, fontFamily: "Inter_700Bold" }]}>{h.coins}</Text>
+              </View>
+            ))}
+          </View>
+          <TouchableOpacity onPress={onClose}
+            style={[styles.infoCloseBtn, { backgroundColor: colors.orange, borderRadius: colors.radius }]}>
+            <Text style={[styles.infoBtnText, { fontFamily: "Inter_700Bold" }]}>Got It</Text>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+// ─── Success toast (appears briefly after purchase) ───────────────────────────
+
+function PurchaseSuccessToast({ visible, itemName }: { visible: boolean; itemName: string }) {
+  const colors = useColors();
+  if (!visible) return null;
+  return (
+    <View pointerEvents="none" style={styles.toastWrapper}>
+      <View style={[styles.toast, { backgroundColor: colors.success, borderRadius: 24 }]}>
+        <Ionicons name="checkmark-circle" size={18} color="#fff" />
+        <Text style={[styles.toastText, { fontFamily: "Inter_600SemiBold" }]}>
+          {itemName} added to your closet!
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 // ─── Main screen ──────────────────────────────────────────────────────────────
 
 type StoreTab = "store" | "closet";
+
+interface PurchaseDialog {
+  item: StoreItem;
+  visible: boolean;
+}
 
 export default function StoreScreen() {
   const colors = useColors();
@@ -119,9 +219,12 @@ export default function StoreScreen() {
   const { user, avatar, purchaseItem, equipItem } = useApp();
   const [activeCategory, setActiveCategory] = useState("All");
   const [storeTab, setStoreTab] = useState<StoreTab>("store");
+  const [purchaseDialog, setPurchaseDialog] = useState<PurchaseDialog | null>(null);
+  const [insufficientSheet, setInsufficientSheet] = useState<{ needed: number; have: number } | null>(null);
+  const [successToast, setSuccessToast] = useState<string | null>(null);
 
-  const ownedItems   = STORE_ITEMS.filter((i) => user?.ownedItems.includes(i.id));
-  const equippedIds  = user?.equippedItems ?? [];
+  const ownedItems  = STORE_ITEMS.filter((i) => user?.ownedItems.includes(i.id));
+  const equippedIds = user?.equippedItems ?? [];
 
   const filteredItems = activeCategory === "All"
     ? STORE_ITEMS
@@ -131,22 +234,26 @@ export default function StoreScreen() {
     if (!user) return;
     if (user.ownedItems.includes(item.id)) return;
     if (user.coins < item.cost) {
-      Alert.alert("Not enough coins", `You need ${item.cost - user.coins} more coins. Complete habits to earn more!`, [{ text: "Got it" }]);
+      setInsufficientSheet({ needed: item.cost, have: user.coins });
       return;
     }
-    Alert.alert(`Buy ${item.name}?`, `Spend ${item.cost} coins — you have ${user.coins}.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: `Buy — ${item.cost} coins`,
-        onPress: () => {
-          const ok = purchaseItem(item.id, item.cost);
-          if (ok) {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            setStoreTab("closet");
-          }
-        },
-      },
-    ]);
+    // Show in-app confirmation dialog
+    setPurchaseDialog({ item, visible: true });
+  };
+
+  const confirmPurchase = () => {
+    if (!purchaseDialog) return;
+    const { item } = purchaseDialog;
+    setPurchaseDialog(null);
+    const ok = purchaseItem(item.id, item.cost);
+    if (ok) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // Show success toast briefly
+      setSuccessToast(item.name);
+      setTimeout(() => setSuccessToast(null), 2500);
+      // Switch to closet
+      setTimeout(() => setStoreTab("closet"), 600);
+    }
   };
 
   const handleEquip = (item: StoreItem) => {
@@ -162,7 +269,9 @@ export default function StoreScreen() {
         right={
           <View style={[styles.coinDisplay, { backgroundColor: colors.gold + "20", borderColor: colors.gold + "40", borderRadius: 20 }]}>
             <Ionicons name="star" size={14} color={colors.gold} />
-            <Text style={[styles.coinCount, { color: colors.gold, fontFamily: "Inter_700Bold" }]}>{user?.coins ?? 0}</Text>
+            <Text style={[styles.coinCount, { color: colors.gold, fontFamily: "Inter_700Bold" }]}>
+              {user?.coins ?? 0}
+            </Text>
           </View>
         }
       />
@@ -170,10 +279,10 @@ export default function StoreScreen() {
       {/* Earn-coins strip */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hintsRow} style={styles.hintsScroll}>
         {[
-          { icon: "log-in",         label: "Daily login",    coins: "+5"  },
-          { icon: "checkmark-circle", label: "All habits",   coins: "+10" },
-          { icon: "flame",          label: "7-day streak",   coins: "+50" },
-          { icon: "people",         label: "Team complete",  coins: "+25" },
+          { icon: "log-in",           label: "Daily login",   coins: "+5"  },
+          { icon: "checkmark-circle", label: "All habits",    coins: "+10" },
+          { icon: "flame",            label: "7-day streak",  coins: "+50" },
+          { icon: "people",           label: "Team complete", coins: "+25" },
         ].map((h) => (
           <View key={h.label} style={[styles.hintChip, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
             <Ionicons name={h.icon as any} size={13} color={colors.orange} />
@@ -242,9 +351,10 @@ export default function StoreScreen() {
                 Your closet is empty
               </Text>
               <Text style={[styles.emptySub, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-                Purchase items from the Store and they'll appear here. Equip them to update your avatar everywhere.
+                Purchase items from the Store and they'll appear here. Equip them to update your avatar.
               </Text>
-              <TouchableOpacity onPress={() => setStoreTab("store")} style={[styles.browseBtn, { backgroundColor: colors.orange, borderRadius: colors.radius }]}>
+              <TouchableOpacity onPress={() => setStoreTab("store")}
+                style={[styles.browseBtn, { backgroundColor: colors.orange, borderRadius: colors.radius }]}>
                 <Ionicons name="storefront-outline" size={16} color="#fff" />
                 <Text style={[styles.browseBtnText, { fontFamily: "Inter_600SemiBold" }]}>Browse Store</Text>
               </TouchableOpacity>
@@ -265,9 +375,9 @@ export default function StoreScreen() {
               )}
 
               <Text style={[styles.closetHint, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-                {equippedIds.length > 0
+                {equippedIds.filter((id) => ownedItems.find((i) => i.id === id)).length > 0
                   ? `${equippedIds.filter((id) => ownedItems.find((i) => i.id === id)).length} item(s) equipped`
-                  : "Tap items below to equip them"}
+                  : "Tap items below to equip them on your avatar"}
               </Text>
 
               <View style={styles.itemsGrid}>
@@ -287,6 +397,30 @@ export default function StoreScreen() {
           )}
         </ScrollView>
       )}
+
+      {/* ── Overlays ── */}
+
+      {/* Purchase confirmation dialog */}
+      <ConfirmDialog
+        visible={!!purchaseDialog?.visible}
+        title={`Buy ${purchaseDialog?.item.name ?? ""}?`}
+        body={`This will cost ${purchaseDialog?.item.cost ?? 0} coins. You currently have ${user?.coins ?? 0} coins — you'll have ${(user?.coins ?? 0) - (purchaseDialog?.item.cost ?? 0)} left after this purchase.`}
+        confirmLabel={`Buy — ${purchaseDialog?.item.cost ?? 0} coins`}
+        confirmColor={colors.orange}
+        onConfirm={confirmPurchase}
+        onCancel={() => setPurchaseDialog(null)}
+      />
+
+      {/* Insufficient coins sheet */}
+      <InsufficientCoinsSheet
+        visible={!!insufficientSheet}
+        needed={insufficientSheet?.needed ?? 0}
+        have={insufficientSheet?.have ?? 0}
+        onClose={() => setInsufficientSheet(null)}
+      />
+
+      {/* Success toast */}
+      <PurchaseSuccessToast visible={!!successToast} itemName={successToast ?? ""} />
     </View>
   );
 }
@@ -330,10 +464,38 @@ const styles = StyleSheet.create({
   closetAvatarTitle: { fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase" },
   closetAvatarHint: { fontSize: 12, textAlign: "center" },
   closetHint: { fontSize: 13, textAlign: "center", paddingHorizontal: 8 },
-
   emptyCloset: { padding: 40, alignItems: "center", gap: 14, borderWidth: 1, marginTop: 8 },
   emptyTitle: { fontSize: 18 },
   emptySub: { fontSize: 13, textAlign: "center", lineHeight: 20 },
   browseBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 20, paddingVertical: 12, marginTop: 4 },
   browseBtnText: { color: "#fff", fontSize: 15 },
+
+  // Confirm dialog
+  dialogOverlay: {
+    flex: 1, backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center", justifyContent: "center", padding: 24,
+  },
+  dialogBox: { width: "100%", maxWidth: 380, padding: 24, gap: 14, borderWidth: 1 },
+  dialogTitle: { fontSize: 18 },
+  dialogBody: { fontSize: 14, lineHeight: 22 },
+  dialogBtns: { flexDirection: "row", gap: 10, marginTop: 4 },
+  dialogBtn: { flex: 1, height: 48, alignItems: "center", justifyContent: "center" },
+  dialogBtnText: { fontSize: 15 },
+
+  // Insufficient coins sheet
+  infoSheet: { width: "100%", maxWidth: 380, padding: 28, gap: 16, borderWidth: 1, alignItems: "center" },
+  infoIconCircle: { width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center" },
+  infoTitle: { fontSize: 20 },
+  infoBody: { fontSize: 14, lineHeight: 22, textAlign: "center" },
+  earnHints: { width: "100%", gap: 0 },
+  earnRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  earnLabel: { flex: 1, fontSize: 13 },
+  earnCoins: { fontSize: 13 },
+  infoCloseBtn: { height: 48, width: "100%", alignItems: "center", justifyContent: "center", marginTop: 4 },
+  infoBtnText: { color: "#fff", fontSize: 16 },
+
+  // Success toast
+  toastWrapper: { position: "absolute", bottom: 100, left: 0, right: 0, alignItems: "center", zIndex: 999 },
+  toast: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 18, paddingVertical: 12 },
+  toastText: { color: "#fff", fontSize: 14 },
 });
