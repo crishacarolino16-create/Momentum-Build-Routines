@@ -37,46 +37,56 @@ const colors = {
     orangeLight: "#FF8C33",
     gold: "#FFB800",
     goldLight: "#FFD94D",
+
+    green: "#22C55E",
+    blue: "#3B82F6",
+    yellow: "#EAB308",
+    purple: "#8B5CF6",
   },
 
   dark: {
     text: "#F0F4FF",
     tint: "#FF6B00",
 
-    background: "#0D1526",
+    background: "#080E1C",
     foreground: "#F0F4FF",
 
-    card: "#1A2340",
+    card: "#111928",
     cardForeground: "#F0F4FF",
 
     primary: "#FF6B00",
     primaryForeground: "#FFFFFF",
 
-    secondary: "#253255",
+    secondary: "#1E2D4A",
     secondaryForeground: "#F0F4FF",
 
-    muted: "#1A2340",
-    mutedForeground: "#9CA3AF",
+    muted: "#111928",
+    mutedForeground: "#8B96B0",
 
     accent: "#FFB800",
-    accentForeground: "#0D1526",
+    accentForeground: "#080E1C",
 
     destructive: "#EF4444",
     destructiveForeground: "#FFFFFF",
 
-    border: "#253255",
-    input: "#253255",
+    border: "#1E2D4A",
+    input: "#1E2D4A",
 
     success: "#22C55E",
     warning: "#F59E0B",
 
-    navyDeep: "#060C18",
-    navyMid: "#0D1526",
-    navyLight: "#1A2340",
+    navyDeep: "#04080F",
+    navyMid: "#080E1C",
+    navyLight: "#111928",
     orange: "#FF6B00",
     orangeLight: "#FF8C33",
     gold: "#FFB800",
     goldLight: "#FFD94D",
+
+    green: "#22C55E",
+    blue: "#3B82F6",
+    yellow: "#EAB308",
+    purple: "#8B5CF6",
   },
 
   radius: 12,

@@ -15,9 +15,20 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { GradientHeader } from "@/components/GradientHeader";
+import { StoreItemIcon } from "@/components/StoreItemIcon";
 import { Avatar, useApp } from "@/context/AppContext";
 import { STORE_CATEGORIES, STORE_ITEMS, StoreItem } from "@/data/storeItems";
 import { useColors } from "@/hooks/useColors";
+
+const CATEGORY_COLOR: Record<string, string> = {
+  All:          "#FF6B00",
+  Tops:         "#FF6B00",
+  Bottoms:      "#3B82F6",
+  Footwear:     "#22C55E",
+  Accessories:  "#8B5CF6",
+  Sets:         "#FFB800",
+  Environments: "#3B82F6",
+};
 
 // ─── In-app confirm dialog (replaces Alert.alert which is blocked in iframes) ──
 
@@ -96,13 +107,9 @@ function StoreItemCard({
 
       {/* Preview */}
       <View style={styles.previewArea}>
-        {baseAvatar ? (
-          <ItemAvatarPreview item={item} baseAvatar={baseAvatar} />
-        ) : (
-          <View style={[styles.iconFallback, { backgroundColor: (item.gearColor ?? colors.orange) + "20", borderRadius: 28 }]}>
-            <Ionicons name={item.icon as any} size={32} color={item.gearColor ?? colors.orange} />
-          </View>
-        )}
+        <View style={[styles.iconFallback, { backgroundColor: (item.gearColor ?? colors.orange) + "18", borderRadius: 16 }]}>
+          <StoreItemIcon itemId={item.id} color={item.gearColor ?? colors.orange} size={52} />
+        </View>
       </View>
 
       <Text style={[styles.itemName, { color: colors.foreground, fontFamily: "Inter_600SemiBold" }]} numberOfLines={1}>
@@ -314,15 +321,23 @@ export default function StoreScreen() {
           {/* Category filter */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.catRow} style={[styles.catScroll, { borderBottomColor: colors.border }]}>
-            {STORE_CATEGORIES.map((cat) => (
-              <Pressable key={cat} onPress={() => setActiveCategory(cat)}
-                style={[styles.catTab, { borderBottomColor: activeCategory === cat ? colors.orange : "transparent" }]}>
-                <Text style={[styles.catLabel, {
-                  color: activeCategory === cat ? colors.orange : colors.mutedForeground,
-                  fontFamily: activeCategory === cat ? "Inter_600SemiBold" : "Inter_400Regular",
-                }]}>{cat}</Text>
-              </Pressable>
-            ))}
+            {STORE_CATEGORIES.map((cat) => {
+              const catColor = CATEGORY_COLOR[cat] ?? colors.orange;
+              const isActive = activeCategory === cat;
+              return (
+                <Pressable key={cat} onPress={() => setActiveCategory(cat)}
+                  style={[styles.catTab, {
+                    backgroundColor: isActive ? catColor + "18" : "transparent",
+                    borderRadius: 20,
+                    borderBottomColor: isActive ? catColor : "transparent",
+                  }]}>
+                  <Text style={[styles.catLabel, {
+                    color: isActive ? catColor : colors.mutedForeground,
+                    fontFamily: isActive ? "Inter_600SemiBold" : "Inter_400Regular",
+                  }]}>{cat}</Text>
+                </Pressable>
+              );
+            })}
           </ScrollView>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.grid, { paddingBottom: bottomPad + 100 }]}>
@@ -441,9 +456,9 @@ const styles = StyleSheet.create({
   mainTab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderBottomWidth: 2 },
   mainTabText: { fontSize: 14 },
 
-  catScroll: { borderBottomWidth: 1, flexGrow: 0 },
-  catRow: { paddingHorizontal: 16, gap: 0 },
-  catTab: { paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 2 },
+  catScroll: { borderBottomWidth: 1, flexGrow: 0, minHeight: 48 },
+  catRow: { paddingHorizontal: 16, gap: 4, alignItems: "center" },
+  catTab: { paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 2 },
   catLabel: { fontSize: 14 },
 
   grid: { paddingHorizontal: 16, paddingTop: 16, gap: 16 },
