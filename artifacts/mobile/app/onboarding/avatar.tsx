@@ -117,7 +117,7 @@ export default function AvatarBuilderScreen() {
   const BUILDS = ["lean", "athletic", "stocky", "broad"] as const;
   const GENDERS = ["masculine", "feminine", "neutral"] as const;
   const EXPRESSIONS = ["focused", "competitive", "calm", "intense"] as const;
-  const HAIR_STYLES = ["Buzz Cut", "Short", "Medium", "Long", "Curly", "Braids", "Mohawk", "Shaved"];
+  const HAIR_STYLES = ["Buzz", "Short", "Medium", "Long", "Curly", "Braids", "Mohawk", "Shaved"];
 
   const handleRandomize = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -363,8 +363,8 @@ const styles = StyleSheet.create({
   sliderBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 18 },
   sliderValue: { fontSize: 14, minWidth: 80, textAlign: "center", fontFamily: "Inter_500Medium" },
   sectionLabel: { fontSize: 12, fontFamily: "Inter_500Medium", textTransform: "uppercase", letterSpacing: 1 },
-  swatchRow: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  swatch: { width: 36, height: 36 },
+  swatchRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  swatch: { width: 44, height: 44 },
   footer: { paddingHorizontal: 24, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" },
   nextBtn: { height: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   nextBtnText: { color: "#fff", fontSize: 17 },
