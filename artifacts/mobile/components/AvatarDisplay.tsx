@@ -1,15 +1,18 @@
 import React, { useEffect, useRef } from "react";
-import { Animated, Easing, StyleSheet, View, ViewStyle } from "react-native";
+import { Animated, Easing, View, ViewStyle } from "react-native";
+import Svg, {
+  Circle,
+  Defs,
+  Ellipse,
+  G,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from "react-native-svg";
 
 import { Avatar, AvatarState } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
-
-interface AvatarDisplayProps {
-  avatar: Avatar;
-  size?: "small" | "medium" | "large";
-  style?: ViewStyle;
-  animated?: boolean;
-}
 
 export const SKIN_TONES_LIST = [
   "#FDDBB4", "#F5CBA7", "#F0C090", "#E8A87C",
@@ -32,10 +35,14 @@ export const HAIR_COLORS_LIST = [
 export const GEAR_COLORS_LIST = [
   "#FF6B00", "#1A2340", "#22C55E", "#EF4444",
   "#8B5CF6", "#3B82F6", "#000000", "#FFFFFF",
-  "#D4AF37", "#EC4899",
+  "#D4AF37", "#EC4899", "#06B6D4", "#84CC16",
 ];
 
-export function getAvatarStateColor(state: AvatarState, primary: string, gold: string) {
+export function getAvatarStateColor(
+  state: AvatarState,
+  primary: string,
+  gold: string
+) {
   switch (state) {
     case "peak": return gold;
     case "training": return primary;
@@ -55,584 +62,664 @@ export function getAvatarStateLabel(state: AvatarState): string {
   }
 }
 
-function getBuildProps(build: string, gender: string) {
-  const isFeminine = gender === "feminine";
-  switch (build) {
-    case "lean":
-      return {
-        shoulderW: isFeminine ? 0.48 : 0.52,
-        torsoW: isFeminine ? 0.38 : 0.40,
-        hipW: isFeminine ? 0.44 : 0.38,
-        torsoH: 0.28,
-        legW: 0.14,
-      };
-    case "athletic":
-      return {
-        shoulderW: isFeminine ? 0.54 : 0.60,
-        torsoW: isFeminine ? 0.42 : 0.48,
-        hipW: isFeminine ? 0.50 : 0.44,
-        torsoH: 0.29,
-        legW: 0.16,
-      };
-    case "stocky":
-      return {
-        shoulderW: isFeminine ? 0.60 : 0.68,
-        torsoW: isFeminine ? 0.50 : 0.58,
-        hipW: isFeminine ? 0.56 : 0.52,
-        torsoH: 0.30,
-        legW: 0.19,
-      };
-    case "broad":
-      return {
-        shoulderW: isFeminine ? 0.66 : 0.76,
-        torsoW: isFeminine ? 0.56 : 0.66,
-        hipW: isFeminine ? 0.60 : 0.56,
-        torsoH: 0.31,
-        legW: 0.22,
-      };
-    default:
-      return {
-        shoulderW: 0.60,
-        torsoW: 0.48,
-        hipW: 0.44,
-        torsoH: 0.29,
-        legW: 0.16,
-      };
+// ─── Body geometry ────────────────────────────────────────────────────────────
+
+interface BodyGeo {
+  shoulderHW: number; // half-width of shoulders from center
+  waistHW: number;
+  hipHW: number;
+  thighW: number;
+  calfW: number;
+  armW: number;
+  forearmW: number;
+}
+
+function getBodyGeo(build: string, gender: string): BodyGeo {
+  const isFem = gender === "feminine";
+  const base: Record<string, BodyGeo> = {
+    lean: {
+      shoulderHW: isFem ? 28 : 34,
+      waistHW: isFem ? 18 : 20,
+      hipHW: isFem ? 30 : 24,
+      thighW: isFem ? 13 : 12,
+      calfW: isFem ? 10 : 10,
+      armW: isFem ? 9 : 10,
+      forearmW: isFem ? 7 : 8,
+    },
+    athletic: {
+      shoulderHW: isFem ? 33 : 42,
+      waistHW: isFem ? 20 : 26,
+      hipHW: isFem ? 36 : 30,
+      thighW: isFem ? 16 : 15,
+      calfW: isFem ? 12 : 12,
+      armW: isFem ? 11 : 13,
+      forearmW: isFem ? 9 : 10,
+    },
+    stocky: {
+      shoulderHW: isFem ? 38 : 50,
+      waistHW: isFem ? 26 : 34,
+      hipHW: isFem ? 42 : 38,
+      thighW: isFem ? 19 : 18,
+      calfW: isFem ? 14 : 14,
+      armW: isFem ? 14 : 17,
+      forearmW: isFem ? 11 : 13,
+    },
+    broad: {
+      shoulderHW: isFem ? 44 : 58,
+      waistHW: isFem ? 32 : 42,
+      hipHW: isFem ? 48 : 44,
+      thighW: isFem ? 22 : 21,
+      calfW: isFem ? 16 : 16,
+      armW: isFem ? 17 : 21,
+      forearmW: isFem ? 13 : 16,
+    },
+  };
+  return base[build] ?? base.athletic;
+}
+
+// ─── SVG Avatar ───────────────────────────────────────────────────────────────
+
+const VB_W = 200;
+const VB_H = 340;
+const CX = 100; // center x
+
+// Landmark Y positions
+const HEAD_CY = 38;
+const HEAD_RX = 26;
+const HEAD_RY = 30;
+const NECK_TOP = HEAD_CY + HEAD_RY - 4;
+const NECK_BOT = NECK_TOP + 18;
+const SHOULDER_Y = NECK_BOT + 4;
+const TORSO_MID_Y = SHOULDER_Y + 30; // waist approximately
+const HIP_Y = TORSO_MID_Y + 38;
+const CROTCH_Y = HIP_Y + 12;
+const KNEE_Y = CROTCH_Y + 60;
+const ANKLE_Y = KNEE_Y + 58;
+const FOOT_Y = ANKLE_Y + 10;
+
+interface SvgAvatarProps {
+  avatar: Avatar;
+  glowOpacity: Animated.AnimatedInterpolation<string | number>;
+  bounceY: Animated.AnimatedInterpolation<string | number>;
+}
+
+function darken(hex: string, amount = 20): string {
+  const num = parseInt(hex.replace("#", ""), 16);
+  const r = Math.max(0, (num >> 16) - amount);
+  const g = Math.max(0, ((num >> 8) & 0xff) - amount);
+  const b = Math.max(0, (num & 0xff) - amount);
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+}
+
+function lighten(hex: string, amount = 20): string {
+  const num = parseInt(hex.replace("#", ""), 16);
+  const r = Math.min(255, (num >> 16) + amount);
+  const g = Math.min(255, ((num >> 8) & 0xff) + amount);
+  const b = Math.min(255, (num & 0xff) + amount);
+  return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+}
+
+function buildTorsoPath(geo: BodyGeo, isFem: boolean): string {
+  const lShoulder = CX - geo.shoulderHW;
+  const rShoulder = CX + geo.shoulderHW;
+  const lWaist = CX - geo.waistHW;
+  const rWaist = CX + geo.waistHW;
+  const lHip = CX - geo.hipHW;
+  const rHip = CX + geo.hipHW;
+
+  if (isFem) {
+    // Hourglass: wide shoulders → narrow waist → wide hips
+    return [
+      `M ${lShoulder} ${SHOULDER_Y}`,
+      `C ${lShoulder} ${TORSO_MID_Y - 10}, ${lWaist} ${TORSO_MID_Y - 5}, ${lWaist} ${TORSO_MID_Y}`,
+      `C ${lWaist} ${TORSO_MID_Y + 10}, ${lHip} ${HIP_Y - 10}, ${lHip} ${HIP_Y}`,
+      `L ${rHip} ${HIP_Y}`,
+      `C ${rHip} ${HIP_Y - 10}, ${rWaist} ${TORSO_MID_Y + 10}, ${rWaist} ${TORSO_MID_Y}`,
+      `C ${rWaist} ${TORSO_MID_Y - 5}, ${rShoulder} ${TORSO_MID_Y - 10}, ${rShoulder} ${SHOULDER_Y}`,
+      `Z`,
+    ].join(" ");
+  } else {
+    // V-taper: wide shoulders → narrower at hips
+    return [
+      `M ${lShoulder} ${SHOULDER_Y}`,
+      `C ${lShoulder} ${TORSO_MID_Y}, ${lWaist} ${TORSO_MID_Y}, ${lWaist} ${TORSO_MID_Y}`,
+      `C ${lWaist} ${TORSO_MID_Y + 8}, ${lHip} ${HIP_Y - 5}, ${lHip} ${HIP_Y}`,
+      `L ${rHip} ${HIP_Y}`,
+      `C ${rHip} ${HIP_Y - 5}, ${rWaist} ${TORSO_MID_Y + 8}, ${rWaist} ${TORSO_MID_Y}`,
+      `C ${rWaist} ${TORSO_MID_Y}, ${rShoulder} ${TORSO_MID_Y}, ${rShoulder} ${SHOULDER_Y}`,
+      `Z`,
+    ].join(" ");
   }
 }
 
-function getHairStyle(style: number, headW: number, headH: number, hairColor: string) {
-  // Returns style props for hair on top of head
-  const styles = [
-    // 0 - buzz cut (very short, hugs head)
-    { height: headH * 0.18, borderTopLeftRadius: headW * 0.5, borderTopRightRadius: headW * 0.5, marginBottom: -4 },
-    // 1 - short crop
-    { height: headH * 0.28, borderTopLeftRadius: headW * 0.5, borderTopRightRadius: headW * 0.5, marginBottom: -6 },
-    // 2 - medium
-    { height: headH * 0.38, borderTopLeftRadius: headW * 0.5, borderTopRightRadius: headW * 0.5, marginBottom: -8 },
-    // 3 - long (extends below head)
-    { height: headH * 0.55, borderTopLeftRadius: headW * 0.5, borderTopRightRadius: headW * 0.5, marginBottom: -12 },
-    // 4 - curly (wider)
-    { height: headH * 0.42, borderTopLeftRadius: headW * 0.55, borderTopRightRadius: headW * 0.55, marginBottom: -8 },
-    // 5 - braids
-    { height: headH * 0.65, borderTopLeftRadius: headW * 0.45, borderTopRightRadius: headW * 0.45, marginBottom: -14 },
-    // 6 - mohawk (narrower)
-    { height: headH * 0.50, borderTopLeftRadius: headW * 0.3, borderTopRightRadius: headW * 0.3, marginBottom: -10 },
-    // 7 - shaved (minimal)
-    { height: headH * 0.08, borderTopLeftRadius: headW * 0.5, borderTopRightRadius: headW * 0.5, marginBottom: -2 },
-  ];
-  return styles[style] ?? styles[1];
+function buildArmPath(geo: BodyGeo, side: "left" | "right"): string {
+  const sign = side === "left" ? -1 : 1;
+  const sx = CX + sign * geo.shoulderHW; // shoulder point
+  const aw = geo.armW;
+  const fw = geo.forearmW;
+  const elbowY = SHOULDER_Y + 38;
+  const handY = elbowY + 36;
+
+  const outerX = sx + sign * 4;
+  const innerX = sx - sign * 2;
+
+  return [
+    `M ${innerX} ${SHOULDER_Y + 6}`,
+    `C ${innerX - sign * 2} ${elbowY - 8}, ${outerX - sign * fw} ${elbowY - 4}, ${outerX - sign * fw} ${elbowY}`,
+    `C ${outerX - sign * fw} ${elbowY + 4}, ${outerX - sign * fw * 0.8} ${handY - 4}, ${outerX - sign * fw * 0.6} ${handY}`,
+    `L ${outerX + sign * fw * 0.4} ${handY}`,
+    `C ${outerX + sign * fw * 0.6} ${elbowY + 4}, ${outerX + sign * aw * 0.8} ${elbowY}, ${outerX + sign * aw} ${elbowY}`,
+    `C ${outerX + sign * aw} ${elbowY - 8}, ${innerX + sign * aw * 0.5} ${SHOULDER_Y + 4}, ${innerX + sign * aw * 0.5} ${SHOULDER_Y + 6}`,
+    `Z`,
+  ].join(" ");
 }
 
-interface HumanAvatarProps {
-  avatar: Avatar;
-  size: number;
-  bounceAnim: Animated.Value;
-  glowAnim: Animated.Value;
+function buildLegPath(geo: BodyGeo, side: "left" | "right"): string {
+  const sign = side === "left" ? -1 : 1;
+  const hipX = CX + sign * (geo.hipHW * 0.5);
+  const tw = geo.thighW;
+  const cw = geo.calfW;
+  const lx = hipX - tw * 0.5;
+  const rx = hipX + tw * 0.5;
+
+  return [
+    `M ${lx} ${CROTCH_Y}`,
+    `C ${lx - 2} ${KNEE_Y - 10}, ${lx} ${KNEE_Y - 5}, ${hipX - cw * 0.6} ${KNEE_Y}`,
+    `C ${hipX - cw * 0.5} ${KNEE_Y + 10}, ${hipX - cw * 0.45} ${ANKLE_Y - 5}, ${hipX - cw * 0.35} ${ANKLE_Y}`,
+    `L ${hipX + cw * 0.35} ${ANKLE_Y}`,
+    `C ${hipX + cw * 0.45} ${ANKLE_Y - 5}, ${hipX + cw * 0.5} ${KNEE_Y + 10}, ${hipX + cw * 0.6} ${KNEE_Y}`,
+    `C ${rx} ${KNEE_Y - 5}, ${rx + 2} ${KNEE_Y - 10}, ${rx} ${CROTCH_Y}`,
+    `Z`,
+  ].join(" ");
 }
 
-function HumanAvatar({ avatar, size, bounceAnim, glowAnim }: HumanAvatarProps) {
-  const colors = useColors();
+function HairPath({
+  style,
+  color,
+  isFem,
+}: {
+  style: number;
+  color: string;
+  isFem: boolean;
+}) {
+  const hair = darken(color, 0);
+  const darkHair = darken(color, 25);
 
-  const bp = getBuildProps(avatar.build, avatar.gender);
+  switch (style) {
+    case 0: // Buzz cut
+      return (
+        <G>
+          <Path
+            d={`M ${CX - HEAD_RX + 2} ${HEAD_CY} A ${HEAD_RX - 2} ${HEAD_RY} 0 0 1 ${CX + HEAD_RX - 2} ${HEAD_CY} L ${CX + HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY} 0 0 0 ${CX - HEAD_RX} ${HEAD_CY + 4} Z`}
+            fill={hair}
+          />
+        </G>
+      );
 
-  const headW = size * 0.24;
-  const headH = size * 0.24;
-  const neckW = headW * 0.34;
-  const neckH = headH * 0.14;
-  const shoulderW = size * bp.shoulderW;
-  const torsoW = size * bp.torsoW;
-  const torsoH = size * bp.torsoH;
-  const hipW = size * bp.hipW;
-  const hipH = size * 0.08;
-  const legW = size * bp.legW;
-  const legH = size * 0.28;
-  const footW = legW * 1.5;
-  const footH = size * 0.05;
+    case 1: // Short crop
+      return (
+        <G>
+          <Path
+            d={`M ${CX - HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY + 2} 0 0 1 ${CX + HEAD_RX} ${HEAD_CY + 4} L ${CX + HEAD_RX + 2} ${HEAD_CY - 2} A ${HEAD_RX + 4} ${HEAD_RY + 4} 0 0 0 ${CX - HEAD_RX - 2} ${HEAD_CY - 2} Z`}
+            fill={hair}
+          />
+        </G>
+      );
 
-  const glowColor = getAvatarStateColor(avatar.state, colors.orange, colors.gold);
+    case 2: // Medium
+      return (
+        <G>
+          <Path
+            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} A ${HEAD_RX + 4} ${HEAD_RY + 6} 0 0 1 ${CX + HEAD_RX + 3} ${HEAD_CY + 8} L ${CX + HEAD_RX + 4} ${HEAD_CY - 4} C ${CX + 14} ${HEAD_CY - 32} ${CX - 14} ${HEAD_CY - 32} ${CX - HEAD_RX - 4} ${HEAD_CY - 4} Z`}
+            fill={hair}
+          />
+          {/* Ear-level strands */}
+          <Path
+            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} C ${CX - HEAD_RX - 8} ${NECK_TOP - 4} ${CX - HEAD_RX - 6} ${NECK_TOP + 6} ${CX - HEAD_RX - 2} ${NECK_TOP + 10}`}
+            stroke={hair} strokeWidth="6" fill="none" strokeLinecap="round"
+          />
+          <Path
+            d={`M ${CX + HEAD_RX + 3} ${HEAD_CY + 8} C ${CX + HEAD_RX + 8} ${NECK_TOP - 4} ${CX + HEAD_RX + 6} ${NECK_TOP + 6} ${CX + HEAD_RX + 2} ${NECK_TOP + 10}`}
+            stroke={hair} strokeWidth="6" fill="none" strokeLinecap="round"
+          />
+        </G>
+      );
 
-  const glowOpacity = glowAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.15, 0.5],
-  });
+    case 3: // Long
+      return (
+        <G>
+          <Path
+            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} A ${HEAD_RX + 4} ${HEAD_RY + 6} 0 0 1 ${CX + HEAD_RX + 3} ${HEAD_CY + 8} L ${CX + HEAD_RX + 5} ${HEAD_CY - 4} C ${CX + 16} ${HEAD_CY - 34} ${CX - 16} ${HEAD_CY - 34} ${CX - HEAD_RX - 5} ${HEAD_CY - 4} Z`}
+            fill={hair}
+          />
+          {/* Long strands on sides */}
+          <Path
+            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 6} C ${CX - HEAD_RX - 12} ${SHOULDER_Y} ${CX - HEAD_RX - 8} ${SHOULDER_Y + 20} ${CX - HEAD_RX - 4} ${SHOULDER_Y + 40}`}
+            stroke={hair} strokeWidth="10" fill="none" strokeLinecap="round"
+          />
+          <Path
+            d={`M ${CX + HEAD_RX + 3} ${HEAD_CY + 6} C ${CX + HEAD_RX + 12} ${SHOULDER_Y} ${CX + HEAD_RX + 8} ${SHOULDER_Y + 20} ${CX + HEAD_RX + 4} ${SHOULDER_Y + 40}`}
+            stroke={hair} strokeWidth="10" fill="none" strokeLinecap="round"
+          />
+          {/* Center back panel */}
+          <Path
+            d={`M ${CX - 10} ${NECK_TOP} C ${CX - 14} ${SHOULDER_Y + 10} ${CX - 12} ${SHOULDER_Y + 30} ${CX - 8} ${SHOULDER_Y + 48} L ${CX + 8} ${SHOULDER_Y + 48} C ${CX + 12} ${SHOULDER_Y + 30} ${CX + 14} ${SHOULDER_Y + 10} ${CX + 10} ${NECK_TOP} Z`}
+            fill={darkHair}
+          />
+        </G>
+      );
 
-  const translateY = bounceAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, -6],
-  });
+    case 4: // Curly / Afro
+      return (
+        <G>
+          <Circle cx={CX} cy={HEAD_CY - 20} r={HEAD_RX + 8} fill={hair} />
+          <Circle cx={CX - HEAD_RX + 4} cy={HEAD_CY - 6} r={HEAD_RX - 2} fill={hair} />
+          <Circle cx={CX + HEAD_RX - 4} cy={HEAD_CY - 6} r={HEAD_RX - 2} fill={hair} />
+          <Circle cx={CX - 4} cy={HEAD_CY - 26} r={HEAD_RX - 4} fill={darkHair} />
+          <Circle cx={CX + 10} cy={HEAD_CY - 18} r={HEAD_RX - 8} fill={lighten(hair, 10)} />
+        </G>
+      );
 
-  const hairStyleProps = getHairStyle(avatar.hairStyle, headW, headH, avatar.hairColor);
+    case 5: // Braids / Locs
+      return (
+        <G>
+          <Path
+            d={`M ${CX - HEAD_RX - 3} ${HEAD_CY + 8} A ${HEAD_RX + 4} ${HEAD_RY + 6} 0 0 1 ${CX + HEAD_RX + 3} ${HEAD_CY + 8} L ${CX + HEAD_RX + 5} ${HEAD_CY - 4} C ${CX + 16} ${HEAD_CY - 34} ${CX - 16} ${HEAD_CY - 34} ${CX - HEAD_RX - 5} ${HEAD_CY - 4} Z`}
+            fill={hair}
+          />
+          {/* Braid strands */}
+          {[-14, -6, 2, 10, 18].map((offset, i) => (
+            <Path
+              key={i}
+              d={`M ${CX + offset} ${NECK_TOP - 2} C ${CX + offset - 2} ${SHOULDER_Y} ${CX + offset + 2} ${SHOULDER_Y + 20} ${CX + offset} ${SHOULDER_Y + 50}`}
+              stroke={i % 2 === 0 ? hair : darkHair}
+              strokeWidth="4"
+              fill="none"
+              strokeLinecap="round"
+            />
+          ))}
+        </G>
+      );
 
-  // Skin tone for arms
-  const skinTone = avatar.skinTone;
+    case 6: // Mohawk
+      return (
+        <G>
+          <Path
+            d={`M ${CX - 8} ${HEAD_CY + 6} L ${CX - 12} ${HEAD_CY - 20} C ${CX - 8} ${HEAD_CY - 38} ${CX + 8} ${HEAD_CY - 38} ${CX + 12} ${HEAD_CY - 20} L ${CX + 8} ${HEAD_CY + 6} Z`}
+            fill={hair}
+          />
+          {/* Shaved sides (dark stubble) */}
+          <Path
+            d={`M ${CX - HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY} 0 0 1 ${CX - 8} ${HEAD_CY + 6} L ${CX - 8} ${HEAD_CY - 10} A ${HEAD_RX - 4} ${HEAD_RY - 4} 0 0 0 ${CX - HEAD_RX + 2} ${HEAD_CY} Z`}
+            fill={darken(color, 60)}
+            opacity={0.3}
+          />
+          <Path
+            d={`M ${CX + HEAD_RX} ${HEAD_CY + 4} A ${HEAD_RX} ${HEAD_RY} 0 0 0 ${CX + 8} ${HEAD_CY + 6} L ${CX + 8} ${HEAD_CY - 10} A ${HEAD_RX - 4} ${HEAD_RY - 4} 0 0 1 ${CX + HEAD_RX - 2} ${HEAD_CY} Z`}
+            fill={darken(color, 60)}
+            opacity={0.3}
+          />
+        </G>
+      );
 
-  // Gear/uniform color
-  const gear = avatar.gearColor;
-  const gearDark = gear + "CC";
+    case 7: // Shaved / Bald
+    default:
+      return (
+        <G>
+          <Path
+            d={`M ${CX - HEAD_RX + 4} ${HEAD_CY + 2} A ${HEAD_RX - 4} ${HEAD_RY - 2} 0 0 1 ${CX + HEAD_RX - 4} ${HEAD_CY + 2} L ${CX + HEAD_RX - 2} ${HEAD_CY - 2} A ${HEAD_RX} ${HEAD_RY} 0 0 0 ${CX - HEAD_RX + 2} ${HEAD_CY - 2} Z`}
+            fill={darken(color, 20)}
+            opacity={0.25}
+          />
+        </G>
+      );
+  }
+}
 
-  // Eye size based on face
-  const eyeW = headW * 0.14;
-  const eyeH = headH * 0.10;
-
-  // Nose - subtle
-  const noseW = headW * 0.08;
-  const noseH = headH * 0.06;
-
-  // Mouth
-  const mouthW = headW * 0.22;
-  const mouthH = headH * 0.04;
-
-  const isFeminine = avatar.gender === "feminine";
+function FaceFeatures({
+  skinTone,
+  eyeColor,
+  hairColor,
+  isFem,
+}: {
+  skinTone: string;
+  eyeColor: string;
+  hairColor: string;
+  isFem: boolean;
+}) {
+  const eyeY = HEAD_CY + 6;
+  const eyeSpacing = 9;
+  const eyeRX = isFem ? 8 : 7;
+  const eyeRY = isFem ? 5.5 : 4.5;
+  const shadowColor = darken(skinTone, 18);
+  const browPeak = eyeY - eyeRY - (isFem ? 8 : 7);
+  const browBase = eyeY - eyeRY - 5;
 
   return (
-    <Animated.View style={[styles.avatarRoot, { transform: [{ translateY }] }]}>
-      {/* Glow aura */}
-      {avatar.state === "peak" && (
-        <Animated.View
-          style={[
-            styles.glow,
-            {
-              width: size * 0.85,
-              height: size * 0.85,
-              borderRadius: size * 0.425,
-              backgroundColor: glowColor,
-              opacity: glowOpacity,
-            },
-          ]}
-        />
-      )}
-
-      {/* Hair (behind head) */}
-      <View
-        style={{
-          width: headW * (avatar.hairStyle === 6 ? 0.5 : 1.0),
-          backgroundColor: avatar.hairColor,
-          alignSelf: "center",
-          zIndex: 1,
-          ...hairStyleProps,
-        }}
+    <G>
+      {/* Eyebrows */}
+      <Path
+        d={`M ${CX - eyeSpacing - eyeRX + 1} ${browBase} Q ${CX - eyeSpacing} ${browPeak} ${CX - eyeSpacing + eyeRX - 1} ${browBase}`}
+        stroke={hairColor}
+        strokeWidth={isFem ? 1.8 : 2.2}
+        fill="none"
+        strokeLinecap="round"
+      />
+      <Path
+        d={`M ${CX + eyeSpacing - eyeRX + 1} ${browBase} Q ${CX + eyeSpacing} ${browPeak} ${CX + eyeSpacing + eyeRX - 1} ${browBase}`}
+        stroke={hairColor}
+        strokeWidth={isFem ? 1.8 : 2.2}
+        fill="none"
+        strokeLinecap="round"
       />
 
-      {/* Head */}
-      <View
-        style={[
-          styles.head,
-          {
-            width: headW,
-            height: headH,
-            borderRadius: headW * (isFeminine ? 0.48 : 0.42),
-            backgroundColor: skinTone,
-            // Slightly more oval for feminine
-            scaleX: isFeminine ? 0.95 : 1,
-            zIndex: 2,
-          },
-        ]}
-      >
-        {/* Forehead blush / highlight */}
-        <View style={{
-          position: "absolute",
-          top: headH * 0.08,
-          left: headW * 0.2,
-          right: headW * 0.2,
-          height: headH * 0.12,
-          backgroundColor: "rgba(255,255,255,0.12)",
-          borderRadius: headW * 0.3,
-        }} />
+      {/* Eye whites */}
+      <Ellipse cx={CX - eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="white" />
+      <Ellipse cx={CX + eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="white" />
 
-        {/* Eyes */}
-        <View style={[styles.eyesRow, { marginTop: headH * 0.34 }]}>
-          {/* Left eye */}
-          <View style={{
-            width: eyeW * 1.6,
-            height: eyeH * 1.5,
-            borderRadius: eyeW * 0.8,
-            backgroundColor: "#fff",
-            alignItems: "center",
-            justifyContent: "center",
-          }}>
-            <View style={{
-              width: eyeW,
-              height: eyeH,
-              borderRadius: eyeW * 0.5,
-              backgroundColor: avatar.eyeColor,
-            }}>
-              <View style={{
-                width: eyeW * 0.45,
-                height: eyeH * 0.45,
-                borderRadius: eyeW * 0.3,
-                backgroundColor: "#000",
-                position: "absolute",
-                top: eyeH * 0.1,
-                left: eyeW * 0.1,
-              }} />
-              <View style={{
-                width: eyeW * 0.25,
-                height: eyeH * 0.25,
-                borderRadius: eyeW * 0.2,
-                backgroundColor: "rgba(255,255,255,0.6)",
-                position: "absolute",
-                top: eyeH * 0.05,
-                right: eyeW * 0.05,
-              }} />
-            </View>
-          </View>
+      {/* Iris */}
+      <Circle cx={CX - eyeSpacing} cy={eyeY} r={eyeRY * 0.72} fill={eyeColor} />
+      <Circle cx={CX + eyeSpacing} cy={eyeY} r={eyeRY * 0.72} fill={eyeColor} />
 
-          {/* Right eye */}
-          <View style={{
-            width: eyeW * 1.6,
-            height: eyeH * 1.5,
-            borderRadius: eyeW * 0.8,
-            backgroundColor: "#fff",
-            alignItems: "center",
-            justifyContent: "center",
-          }}>
-            <View style={{
-              width: eyeW,
-              height: eyeH,
-              borderRadius: eyeW * 0.5,
-              backgroundColor: avatar.eyeColor,
-            }}>
-              <View style={{
-                width: eyeW * 0.45,
-                height: eyeH * 0.45,
-                borderRadius: eyeW * 0.3,
-                backgroundColor: "#000",
-                position: "absolute",
-                top: eyeH * 0.1,
-                left: eyeW * 0.1,
-              }} />
-              <View style={{
-                width: eyeW * 0.25,
-                height: eyeH * 0.25,
-                borderRadius: eyeW * 0.2,
-                backgroundColor: "rgba(255,255,255,0.6)",
-                position: "absolute",
-                top: eyeH * 0.05,
-                right: eyeW * 0.05,
-              }} />
-            </View>
-          </View>
-        </View>
+      {/* Pupil */}
+      <Circle cx={CX - eyeSpacing} cy={eyeY} r={eyeRY * 0.38} fill="#0a0a0a" />
+      <Circle cx={CX + eyeSpacing} cy={eyeY} r={eyeRY * 0.38} fill="#0a0a0a" />
 
-        {/* Eyebrows */}
-        <View style={[styles.eyesRow, { position: "absolute", top: headH * 0.27, gap: eyeW * 2.2 }]}>
-          <View style={{
-            width: eyeW * 1.4,
-            height: headH * 0.04,
-            backgroundColor: avatar.hairColor,
-            borderRadius: headH * 0.02,
-            transform: [{ rotate: avatar.gender === "feminine" ? "-4deg" : "-6deg" }],
-          }} />
-          <View style={{
-            width: eyeW * 1.4,
-            height: headH * 0.04,
-            backgroundColor: avatar.hairColor,
-            borderRadius: headH * 0.02,
-            transform: [{ rotate: avatar.gender === "feminine" ? "4deg" : "6deg" }],
-          }} />
-        </View>
+      {/* Eye highlight */}
+      <Circle cx={CX - eyeSpacing + 2} cy={eyeY - 1.5} r={1.4} fill="rgba(255,255,255,0.85)" />
+      <Circle cx={CX + eyeSpacing + 2} cy={eyeY - 1.5} r={1.4} fill="rgba(255,255,255,0.85)" />
 
-        {/* Nose */}
-        <View style={{
-          position: "absolute",
-          bottom: headH * 0.32,
-          alignSelf: "center",
-          width: noseW,
-          height: noseH,
-          borderRadius: noseW * 0.5,
-          backgroundColor: skinTone,
-          borderBottomWidth: 1.5,
-          borderColor: "rgba(0,0,0,0.12)",
-        }} />
+      {/* Eyelashes — feminine only */}
+      {isFem && (
+        <G>
+          {/* Upper lashes left */}
+          {[-6, -4, -2, 0, 2, 4, 6].map((dx, i) => (
+            <Path
+              key={`ll${i}`}
+              d={`M ${CX - eyeSpacing + dx} ${eyeY - eyeRY} L ${CX - eyeSpacing + dx - 0.5 * Math.sign(dx - 0.5)} ${eyeY - eyeRY - 2.5}`}
+              stroke={hairColor}
+              strokeWidth="1"
+              strokeLinecap="round"
+            />
+          ))}
+          {/* Upper lashes right */}
+          {[-6, -4, -2, 0, 2, 4, 6].map((dx, i) => (
+            <Path
+              key={`rl${i}`}
+              d={`M ${CX + eyeSpacing + dx} ${eyeY - eyeRY} L ${CX + eyeSpacing + dx - 0.5 * Math.sign(dx - 0.5)} ${eyeY - eyeRY - 2.5}`}
+              stroke={hairColor}
+              strokeWidth="1"
+              strokeLinecap="round"
+            />
+          ))}
+        </G>
+      )}
 
-        {/* Mouth */}
-        <View style={{
-          position: "absolute",
-          bottom: headH * 0.18,
-          alignSelf: "center",
-          width: mouthW,
-          height: mouthH,
-          borderRadius: mouthH,
-          backgroundColor: "rgba(0,0,0,0.18)",
-        }} />
+      {/* Eye outline / lid */}
+      <Ellipse cx={CX - eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="none" stroke={shadowColor} strokeWidth="0.8" />
+      <Ellipse cx={CX + eyeSpacing} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="none" stroke={shadowColor} strokeWidth="0.8" />
 
-        {/* Cheek flush for feminine */}
-        {isFeminine && (
-          <>
-            <View style={{
-              position: "absolute",
-              bottom: headH * 0.28,
-              left: headW * 0.08,
-              width: headW * 0.22,
-              height: headH * 0.12,
-              borderRadius: headW * 0.12,
-              backgroundColor: "rgba(255,150,150,0.18)",
-            }} />
-            <View style={{
-              position: "absolute",
-              bottom: headH * 0.28,
-              right: headW * 0.08,
-              width: headW * 0.22,
-              height: headH * 0.12,
-              borderRadius: headW * 0.12,
-              backgroundColor: "rgba(255,150,150,0.18)",
-            }} />
-          </>
-        )}
-      </View>
+      {/* Nose */}
+      <Path
+        d={`M ${CX - 3} ${eyeY + 8} C ${CX - 5} ${eyeY + 13} ${CX - 4} ${eyeY + 15} ${CX} ${eyeY + 15} C ${CX + 4} ${eyeY + 15} ${CX + 5} ${eyeY + 13} ${CX + 3} ${eyeY + 8}`}
+        stroke={shadowColor}
+        strokeWidth="1.2"
+        fill="none"
+        strokeLinecap="round"
+      />
 
-      {/* Neck */}
-      <View style={{
-        width: neckW,
-        height: neckH,
-        backgroundColor: skinTone,
-        alignSelf: "center",
-        zIndex: 2,
-        marginTop: -2,
-        borderBottomLeftRadius: neckW * 0.3,
-        borderBottomRightRadius: neckW * 0.3,
-      }} />
+      {/* Mouth */}
+      <Path
+        d={isFem
+          ? `M ${CX - 6} ${eyeY + 21} Q ${CX - 2} ${eyeY + 24} ${CX} ${eyeY + 23} Q ${CX + 2} ${eyeY + 24} ${CX + 6} ${eyeY + 21}`
+          : `M ${CX - 6} ${eyeY + 21} Q ${CX} ${eyeY + 24} ${CX + 6} ${eyeY + 21}`
+        }
+        stroke={shadowColor}
+        strokeWidth={isFem ? 1.4 : 1.6}
+        fill="none"
+        strokeLinecap="round"
+      />
 
-      {/* Torso + Arms (torso is center, arms are absolute) */}
-      <View style={{ width: shoulderW, alignItems: "center", zIndex: 2, marginTop: -2 }}>
-        {/* Left arm - absolute on left */}
-        <View style={[styles.armColumn, {
-          position: "absolute",
-          left: 0,
-          top: torsoH * 0.05,
-          zIndex: 1,
-        }]}>
-          <View style={{
-            width: legW * 0.95,
-            height: torsoH * 0.58,
-            backgroundColor: gear,
-            borderRadius: legW * 0.48,
-          }} />
-          <View style={{
-            width: legW * 0.78,
-            height: torsoH * 0.50,
-            backgroundColor: skinTone,
-            borderRadius: legW * 0.39,
-            marginTop: -3,
-            alignSelf: "center",
-          }} />
-        </View>
+      {/* Cheeks (feminine) */}
+      {isFem && (
+        <G>
+          <Ellipse cx={CX - eyeSpacing - 4} cy={eyeY + 12} rx={6} ry={4} fill="rgba(255,100,100,0.15)" />
+          <Ellipse cx={CX + eyeSpacing + 4} cy={eyeY + 12} rx={6} ry={4} fill="rgba(255,100,100,0.15)" />
+        </G>
+      )}
 
-        {/* Torso */}
-        <View style={{
-          width: torsoW,
-          height: torsoH,
-          backgroundColor: gear,
-          borderTopLeftRadius: torsoW * 0.16,
-          borderTopRightRadius: torsoW * 0.16,
-          borderBottomLeftRadius: torsoW * 0.10,
-          borderBottomRightRadius: torsoW * 0.10,
-          alignItems: "center",
-          overflow: "hidden",
-          zIndex: 3,
-        }}>
-          <View style={{
-            position: "absolute",
-            top: 0,
-            bottom: 0,
-            left: "40%",
-            right: "40%",
-            backgroundColor: "rgba(255,255,255,0.13)",
-          }} />
-          <View style={{
-            width: torsoW * 0.35,
-            height: torsoH * 0.20,
-            backgroundColor: "rgba(255,255,255,0.11)",
-            borderBottomLeftRadius: torsoW * 0.18,
-            borderBottomRightRadius: torsoW * 0.18,
-          }} />
-          <View style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: torsoH * 0.25,
-            backgroundColor: "rgba(0,0,0,0.12)",
-          }} />
-        </View>
-
-        {/* Right arm - absolute on right */}
-        <View style={[styles.armColumn, {
-          position: "absolute",
-          right: 0,
-          top: torsoH * 0.05,
-          zIndex: 1,
-        }]}>
-          <View style={{
-            width: legW * 0.95,
-            height: torsoH * 0.58,
-            backgroundColor: gear,
-            borderRadius: legW * 0.48,
-          }} />
-          <View style={{
-            width: legW * 0.78,
-            height: torsoH * 0.50,
-            backgroundColor: skinTone,
-            borderRadius: legW * 0.39,
-            marginTop: -3,
-            alignSelf: "center",
-          }} />
-        </View>
-      </View>
-
-      {/* Hips / shorts waistband */}
-      <View style={{
-        width: hipW,
-        height: hipH,
-        backgroundColor: gearDark,
-        borderRadius: hipH * 0.28,
-        alignSelf: "center",
-        marginTop: -4,
-        zIndex: 2,
-      }} />
-
-      {/* Legs */}
-      <View style={[styles.legsRow, { width: hipW * 0.76, gap: size * 0.04 }]}>
-        {/* Left leg */}
-        <View style={styles.legColumn}>
-          <View style={{
-            width: legW,
-            height: legH,
-            backgroundColor: gearDark,
-            borderRadius: legW * 0.5,
-          }} />
-          {/* Shoe */}
-          <View style={{
-            width: footW,
-            height: footH,
-            backgroundColor: "#151515",
-            borderRadius: footH * 0.45,
-            marginTop: -2,
-            marginLeft: footW * 0.06,
-          }} />
-        </View>
-
-        {/* Right leg */}
-        <View style={styles.legColumn}>
-          <View style={{
-            width: legW,
-            height: legH,
-            backgroundColor: gearDark,
-            borderRadius: legW * 0.5,
-          }} />
-          <View style={{
-            width: footW,
-            height: footH,
-            backgroundColor: "#151515",
-            borderRadius: footH * 0.45,
-            marginTop: -2,
-            marginRight: footW * 0.06,
-          }} />
-        </View>
-      </View>
-    </Animated.View>
+      {/* Ear left */}
+      <Ellipse cx={CX - HEAD_RX - 2} cy={HEAD_CY + 8} rx={4} ry={5.5} fill={skinTone} stroke={shadowColor} strokeWidth="0.5" />
+      {/* Ear right */}
+      <Ellipse cx={CX + HEAD_RX + 2} cy={HEAD_CY + 8} rx={4} ry={5.5} fill={skinTone} stroke={shadowColor} strokeWidth="0.5" />
+    </G>
   );
+}
+
+function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
+  const colors = useColors();
+  const isFem = avatar.gender === "feminine";
+  const geo = getBodyGeo(avatar.build, avatar.gender);
+  const skin = avatar.skinTone;
+  const skinDark = darken(skin, 15);
+  const gear = avatar.gearColor;
+  const gearDark = darken(gear, 25);
+  const pantColor = gearDark;
+  const shoeColor = "#1a1a1a";
+
+  const lShoulder = CX - geo.shoulderHW;
+  const rShoulder = CX + geo.shoulderHW;
+  const neckW = 10;
+
+  // Feminine bust indication
+  const bustY = SHOULDER_Y + 22;
+
+  return (
+    <Svg width={VB_W} height={VB_H} viewBox={`0 0 ${VB_W} ${VB_H}`}>
+      <Defs>
+        <RadialGradient id="headGrad" cx="45%" cy="35%" r="55%">
+          <Stop offset="0%" stopColor={lighten(skin, 15)} />
+          <Stop offset="100%" stopColor={skin} />
+        </RadialGradient>
+        <RadialGradient id="bodyGrad" cx="50%" cy="30%" r="70%">
+          <Stop offset="0%" stopColor={lighten(gear, 10)} />
+          <Stop offset="100%" stopColor={gear} />
+        </RadialGradient>
+      </Defs>
+
+      {/* ── Legs (behind torso) ─────────────── */}
+      <Path d={buildLegPath(geo, "left")} fill={pantColor} />
+      <Path d={buildLegPath(geo, "right")} fill={pantColor} />
+
+      {/* Knee highlights */}
+      <Circle cx={CX - geo.hipHW * 0.5} cy={KNEE_Y} r={geo.calfW * 0.5 + 1} fill={darken(pantColor, 10)} />
+      <Circle cx={CX + geo.hipHW * 0.5} cy={KNEE_Y} r={geo.calfW * 0.5 + 1} fill={darken(pantColor, 10)} />
+
+      {/* Shoes */}
+      {/* Left shoe — rounded rectangle pointing left */}
+      <Rect
+        x={CX - geo.hipHW * 0.5 - geo.calfW * 1.3}
+        y={ANKLE_Y + 2}
+        width={geo.calfW * 2.1}
+        height={FOOT_Y - ANKLE_Y + 4}
+        rx={4}
+        ry={4}
+        fill={shoeColor}
+      />
+      {/* Right shoe — rounded rectangle pointing right */}
+      <Rect
+        x={CX + geo.hipHW * 0.5 - geo.calfW * 0.8}
+        y={ANKLE_Y + 2}
+        width={geo.calfW * 2.1}
+        height={FOOT_Y - ANKLE_Y + 4}
+        rx={4}
+        ry={4}
+        fill={shoeColor}
+      />
+      {/* Shoe soles */}
+      <Rect x={CX - geo.hipHW * 0.5 - geo.calfW * 1.3} y={FOOT_Y + 4} width={geo.calfW * 2.1} height={3} rx={1} fill="#444" />
+      <Rect x={CX + geo.hipHW * 0.5 - geo.calfW * 0.8} y={FOOT_Y + 4} width={geo.calfW * 2.1} height={3} rx={1} fill="#444" />
+
+      {/* ── Arms (behind torso) ─────────────── */}
+      {/* Left arm skin (forearm) */}
+      <Path d={buildArmPath(geo, "left")} fill={skin} />
+      {/* Right arm skin (forearm) */}
+      <Path d={buildArmPath(geo, "right")} fill={skin} />
+      {/* Left sleeve */}
+      <Path
+        d={[
+          `M ${lShoulder} ${SHOULDER_Y + 6}`,
+          `C ${lShoulder - 4} ${SHOULDER_Y + 20} ${lShoulder - geo.armW - 2} ${SHOULDER_Y + 22} ${lShoulder - geo.armW} ${SHOULDER_Y + 26}`,
+          `L ${lShoulder + 2} ${SHOULDER_Y + 26}`,
+          `C ${lShoulder + 2} ${SHOULDER_Y + 16} ${lShoulder - 2} ${SHOULDER_Y + 10} ${lShoulder} ${SHOULDER_Y + 6}`,
+          `Z`,
+        ].join(" ")}
+        fill={gear}
+      />
+      {/* Right sleeve */}
+      <Path
+        d={[
+          `M ${rShoulder} ${SHOULDER_Y + 6}`,
+          `C ${rShoulder + 4} ${SHOULDER_Y + 20} ${rShoulder + geo.armW + 2} ${SHOULDER_Y + 22} ${rShoulder + geo.armW} ${SHOULDER_Y + 26}`,
+          `L ${rShoulder - 2} ${SHOULDER_Y + 26}`,
+          `C ${rShoulder - 2} ${SHOULDER_Y + 16} ${rShoulder + 2} ${SHOULDER_Y + 10} ${rShoulder} ${SHOULDER_Y + 6}`,
+          `Z`,
+        ].join(" ")}
+        fill={gear}
+      />
+
+      {/* ── Torso ──────────────────────────── */}
+      <Path d={buildTorsoPath(geo, isFem)} fill="url(#bodyGrad)" />
+
+      {/* Jersey details */}
+      {/* Center stripe */}
+      <Path
+        d={`M ${CX - 5} ${SHOULDER_Y} L ${CX - 4} ${HIP_Y} L ${CX + 4} ${HIP_Y} L ${CX + 5} ${SHOULDER_Y} Z`}
+        fill="rgba(255,255,255,0.12)"
+      />
+      {/* Collar */}
+      <Path
+        d={`M ${CX - 10} ${SHOULDER_Y} Q ${CX} ${SHOULDER_Y + 14} ${CX + 10} ${SHOULDER_Y} L ${CX + 8} ${SHOULDER_Y - 2} Q ${CX} ${SHOULDER_Y + 10} ${CX - 8} ${SHOULDER_Y - 2} Z`}
+        fill={darken(gear, 15)}
+      />
+
+      {/* Feminine bust shape */}
+      {isFem && (
+        <G>
+          <Path
+            d={`M ${CX - 6} ${bustY} C ${CX - 14} ${bustY + 2} ${CX - 16} ${bustY + 10} ${CX - 10} ${bustY + 12} C ${CX - 4} ${bustY + 14} ${CX - 2} ${bustY + 10} ${CX} ${bustY + 9}`}
+            fill={darken(gear, 8)}
+            opacity={0.6}
+          />
+          <Path
+            d={`M ${CX + 6} ${bustY} C ${CX + 14} ${bustY + 2} ${CX + 16} ${bustY + 10} ${CX + 10} ${bustY + 12} C ${CX + 4} ${bustY + 14} ${CX + 2} ${bustY + 10} ${CX} ${bustY + 9}`}
+            fill={darken(gear, 8)}
+            opacity={0.6}
+          />
+        </G>
+      )}
+
+      {/* ── Neck ───────────────────────────── */}
+      <Path
+        d={`M ${CX - neckW} ${NECK_TOP} C ${CX - neckW} ${NECK_BOT - 4} ${CX - neckW + 2} ${NECK_BOT} ${CX - neckW + 3} ${NECK_BOT} L ${CX + neckW - 3} ${NECK_BOT} C ${CX + neckW - 2} ${NECK_BOT} ${CX + neckW} ${NECK_BOT - 4} ${CX + neckW} ${NECK_TOP} Z`}
+        fill={skin}
+      />
+
+      {/* ── Head ───────────────────────────── */}
+      {/* Head shape */}
+      <Ellipse
+        cx={CX}
+        cy={HEAD_CY}
+        rx={HEAD_RX}
+        ry={HEAD_RY}
+        fill="url(#headGrad)"
+      />
+
+      {/* Face features */}
+      <FaceFeatures
+        skinTone={skin}
+        eyeColor={avatar.eyeColor}
+        hairColor={avatar.hairColor}
+        isFem={isFem}
+      />
+
+      {/* ── Hair (on top of head) ────────────── */}
+      <HairPath style={avatar.hairStyle} color={avatar.hairColor} isFem={isFem} />
+    </Svg>
+  );
+}
+
+// ─── Animated wrapper ─────────────────────────────────────────────────────────
+
+interface AvatarDisplayProps {
+  avatar: Avatar;
+  size?: "small" | "medium" | "large";
+  style?: ViewStyle;
+  animated?: boolean;
 }
 
 export function AvatarDisplay({
   avatar,
   size = "medium",
   style,
-  animated = true,
+  animated: doAnimate = true,
 }: AvatarDisplayProps) {
+  const colors = useColors();
   const bounceAnim = useRef(new Animated.Value(0)).current;
   const glowAnim = useRef(new Animated.Value(0)).current;
 
-  const sizeMap = { small: 80, medium: 180, large: 260 };
+  const sizeMap = { small: 70, medium: 160, large: 240 };
   const px = sizeMap[size];
+  const aspectH = (px * VB_H) / VB_W;
 
   useEffect(() => {
-    if (!animated) return;
-
-    const bounceDuration =
-      avatar.state === "peak" ? 500 :
-      avatar.state === "training" ? 700 :
-      1100;
-
+    if (!doAnimate) return;
+    const duration = avatar.state === "peak" ? 500 : avatar.state === "training" ? 700 : 1100;
     const bounce = Animated.loop(
       Animated.sequence([
-        Animated.timing(bounceAnim, {
-          toValue: 1,
-          duration: bounceDuration,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(bounceAnim, {
-          toValue: 0,
-          duration: bounceDuration,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
+        Animated.timing(bounceAnim, { toValue: 1, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bounceAnim, { toValue: 0, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
     );
-
     bounce.start();
 
     let glow: Animated.CompositeAnimation | null = null;
     if (avatar.state === "peak") {
       glow = Animated.loop(
         Animated.sequence([
-          Animated.timing(glowAnim, { toValue: 1, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(glowAnim, { toValue: 0, duration: 1500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(glowAnim, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(glowAnim, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         ])
       );
       glow.start();
     }
+    return () => { bounce.stop(); glow?.stop(); };
+  }, [avatar.state, doAnimate]);
 
-    return () => {
-      bounce.stop();
-      glow?.stop();
-    };
-  }, [avatar.state, animated]);
+  const translateY = bounceAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -5] });
+  const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.0, 0.35] });
+  const glowColor = getAvatarStateColor(avatar.state, colors.orange, colors.gold);
 
   return (
-    <View style={[{ width: px, height: px, alignItems: "center", justifyContent: "center", overflow: "visible" }, style]}>
-      <HumanAvatar avatar={avatar} size={px} bounceAnim={bounceAnim} glowAnim={glowAnim} />
+    <View style={[{ width: px, height: aspectH, alignItems: "center", overflow: "visible" }, style]}>
+      {/* Glow ring for peak state */}
+      {avatar.state === "peak" && (
+        <Animated.View
+          style={{
+            position: "absolute",
+            top: "15%",
+            width: px * 0.8,
+            height: px * 0.8,
+            borderRadius: px * 0.4,
+            backgroundColor: glowColor,
+            opacity: glowOpacity,
+            alignSelf: "center",
+          }}
+        />
+      )}
+      <Animated.View style={{ transform: [{ translateY }], width: px, height: aspectH }}>
+        <HumanSvgAvatar avatar={avatar} />
+      </Animated.View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  avatarRoot: {
-    alignItems: "center",
-    position: "relative",
-  },
-  head: {
-    alignItems: "center",
-    overflow: "hidden",
-  },
-  eyesRow: {
-    flexDirection: "row",
-    gap: 8,
-    alignItems: "center",
-  },
-  shoulderRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-  },
-  armColumn: {
-    alignItems: "center",
-  },
-  legsRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignSelf: "center",
-    gap: 4,
-  },
-  legColumn: {
-    alignItems: "center",
-  },
-  glow: {
-    position: "absolute",
-    top: "10%",
-    alignSelf: "center",
-    zIndex: 0,
-  },
-});

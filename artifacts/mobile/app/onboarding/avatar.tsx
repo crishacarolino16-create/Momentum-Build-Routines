@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Platform,
@@ -80,7 +80,7 @@ export default function AvatarBuilderScreen() {
   const [activeTab, setActiveTab] = useState<TabKey>("body");
   const rotateAnim = useRef(new Animated.Value(0)).current;
 
-  const currentAvatar = avatar ?? {
+  const defaultAvatarSeed = {
     height: 0.5,
     build: "athletic" as const,
     gender: "masculine" as const,
@@ -88,7 +88,7 @@ export default function AvatarBuilderScreen() {
     eyeShape: 0,
     eyeColor: "#4A7AB5",
     eyebrowStyle: 0,
-    hairStyle: 3,
+    hairStyle: 1,
     hairColor: "#2C1810",
     skinTone: "#C68642",
     expression: "focused" as const,
@@ -98,6 +98,13 @@ export default function AvatarBuilderScreen() {
     xp: 0,
     state: "training" as const,
   };
+
+  // If avatar hasn't been initialized yet (skipped sport step), seed it now
+  useEffect(() => {
+    if (!avatar) setAvatar(defaultAvatarSeed);
+  }, []);
+
+  const currentAvatar = avatar ?? defaultAvatarSeed;
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -282,7 +289,7 @@ export default function AvatarBuilderScreen() {
         {...panResponder.panHandlers}
       >
         <View style={[styles.avatarPlatform, { backgroundColor: "rgba(255,107,0,0.08)", borderRadius: 100, borderColor: "rgba(255,107,0,0.15)" }]} />
-        <AvatarDisplay avatar={{ ...currentAvatar, state: "training" }} size="large" animated />
+        <AvatarDisplay avatar={{ ...currentAvatar, state: "training" }} size="medium" animated />
         <Text style={[styles.dragHint, { color: "rgba(255,255,255,0.3)", fontFamily: "Inter_400Regular" }]}>Drag to rotate</Text>
       </Animated.View>
 
