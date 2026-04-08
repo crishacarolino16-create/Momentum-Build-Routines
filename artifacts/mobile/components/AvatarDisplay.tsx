@@ -294,13 +294,28 @@ function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
         <Path d={`M ${CX - 10} ${headBot - 4} C ${CX - 12} ${SH_Y + 18} ${CX - 10} ${SH_Y + 48} ${CX - 8} ${SH_Y + 70} L ${CX + 8} ${SH_Y + 70} C ${CX + 10} ${SH_Y + 48} ${CX + 12} ${SH_Y + 18} ${CX + 10} ${headBot - 4} Z`} fill={dark} />
       </G>
     );
-    case 4: return (
-      <G>
-        <Circle cx={CX - headRX + 2} cy={H_CY - 6} r={headRX - 3} fill={color} />
-        <Circle cx={CX + headRX - 2} cy={H_CY - 6} r={headRX - 3} fill={color} />
-        <Circle cx={CX} cy={H_CY - 22} r={headRX + 10} fill={color} />
-      </G>
-    );
+    case 4: {
+      // Curly back: afro-style rounded mass behind the head
+      const topY = headTop - 20;
+      const midY = (topY + H_CY) / 2;
+      const puffH = (H_CY - topY) * 0.56 + 8;
+      return (
+        <G>
+          {/* Wide base covering back of head */}
+          <Ellipse cx={CX} cy={midY + 4} rx={headRX + 18} ry={puffH} fill={color} />
+          {/* Bumpy puffs along the outer edge */}
+          {([-36, -22, -8, 8, 22, 36] as number[]).map((dx) => (
+            <Circle key={dx} cx={CX + dx} cy={topY + 8} r={9} fill={color} />
+          ))}
+          {([-28, -14, 0, 14, 28] as number[]).map((dx) => (
+            <Circle key={dx} cx={CX + dx} cy={topY + 2} r={7} fill={color} />
+          ))}
+          {/* Side puffs */}
+          <Circle cx={CX - headRX - 14} cy={H_CY - 4} r={10} fill={color} />
+          <Circle cx={CX + headRX + 14} cy={H_CY - 4} r={10} fill={color} />
+        </G>
+      );
+    }
     case 5: return (
       <G>
         <Path d={`M ${CX - headRX} ${H_CY} A ${headRX + 4} ${headRY + 4} 0 0 1 ${CX + headRX} ${H_CY} L ${CX + headRX + 6} ${headTop + 4} A ${headRX + 8} ${headRY + 8} 0 0 0 ${CX - headRX - 6} ${headTop + 4} Z`} fill={color} />
@@ -316,73 +331,229 @@ function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
         <Path d={`M ${CX - 8} ${headTop + 4} A 8 8 0 0 1 ${CX + 8} ${headTop + 4}`} stroke={dark} strokeWidth={1.5} fill="none" />
       </G>
     );
-    case 9: return (
-      <G>
-        <Path d={`M ${CX - headRX} ${H_CY - 4} A ${headRX + 2} ${headRY + 2} 0 0 1 ${CX + headRX} ${H_CY - 4} L ${CX + headRX + 4} ${headTop + 6} A ${headRX + 6} ${headRY + 4} 0 0 0 ${CX - headRX - 4} ${headTop + 6} Z`} fill={color} />
-        <Rect x={CX - 5} y={headTop + 18} width={10} height={6} rx={3} fill={dark} />
-        <Path d={`M ${CX} ${headTop + 24} C ${CX + 8} ${SH_Y} ${CX + 12} ${SH_Y + 18} ${CX + 4} ${SH_Y + 36}`} stroke={color} strokeWidth={10} fill="none" strokeLinecap="round" />
-      </G>
-    );
+    case 9: {
+      // Ponytail back: smooth cap + elastic band + flowing tail
+      const topY = headTop - 9;
+      const sideHX9 = headRX * 0.84;
+      const hairlineY9 = headTop + (H_CY - headTop) * 0.38;
+      return (
+        <G>
+          {/* Smooth back cap (same bezier approach as HairFront.cap) */}
+          <Path
+            d={
+              `M ${CX - sideHX9} ${hairlineY9} ` +
+              `C ${CX - headRX * 0.92} ${H_CY - headRY * 0.84} ${CX - headRX * 0.26} ${topY + 3} ${CX} ${topY} ` +
+              `C ${CX + headRX * 0.26} ${topY + 3} ${CX + headRX * 0.92} ${H_CY - headRY * 0.84} ${CX + sideHX9} ${hairlineY9} ` +
+              `A ${sideHX9} ${(hairlineY9 - headTop) * 0.68} 0 0 0 ${CX - sideHX9} ${hairlineY9} Z`
+            }
+            fill={color}
+          />
+          {/* Elastic band / hair tie */}
+          <Rect x={CX - 5} y={topY + 14} width={10} height={6} rx={3} fill={dark} />
+          {/* Flowing tail curving to the right */}
+          <Path
+            d={`M ${CX} ${topY + 20} C ${CX + 8} ${SH_Y - 4} ${CX + 14} ${SH_Y + 16} ${CX + 6} ${SH_Y + 38}`}
+            stroke={color} strokeWidth={10} fill="none" strokeLinecap="round"
+          />
+        </G>
+      );
+    }
     default: return null;
   }
 }
 
 // ─── Hair: front layer ────────────────────────────────────────────────────────
+// All styles use smooth cubic-bezier curves so tops are rounded, never squared.
+// hairlineY = natural hairline position (~30% down from headTop toward H_CY).
+// cap(vol) builds a smooth dome that rises `vol` units above headTop.
 
 function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
   preset: number; color: string;
   headRX: number; headRY: number; headTop: number; headBot: number;
 }) {
-  const dark = darken(color, 22);
+  const dark  = darken(color, 22);
+  const light = lighten(color, 14);
+
+  // Hairline sits ~38% of the way down from head-top to head-centre
+  const hairlineY = headTop + (H_CY - headTop) * 0.38;
+  // Hair lateral half-width at hairline height (slightly inside head edge)
+  const sideHX = headRX * 0.84;
+
+  // Smooth rounded dome: rises `vol` px above headTop, fills down to hairlineY.
+  // Uses two mirrored cubic bezier segments over the crown.
+  function cap(vol: number): string {
+    const topY  = headTop - vol;
+    const lx    = CX - sideHX;
+    const rx    = CX + sideHX;
+    // control points curve strongly over the skull
+    const lc1x  = CX - headRX * 0.92, lc1y = H_CY - headRY * 0.84;
+    const lc2x  = CX - headRX * 0.26, lc2y = topY + vol * 0.28;
+    const rc1x  = CX + headRX * 0.26, rc1y = topY + vol * 0.28;
+    const rc2x  = CX + headRX * 0.92, rc2y = H_CY - headRY * 0.84;
+    return (
+      `M ${lx} ${hairlineY} ` +
+      `C ${lc1x} ${lc1y} ${lc2x} ${lc2y} ${CX} ${topY} ` +
+      `C ${rc1x} ${rc1y} ${rc2x} ${rc2y} ${rx} ${hairlineY} ` +
+      `A ${sideHX} ${(hairlineY - headTop) * 0.68} 0 0 0 ${lx} ${hairlineY} Z`
+    );
+  }
+
   switch (preset) {
+    // ── 0: Buzz Cut — thin skin-hugging cap, no distinct bang ──────────────
     case 0: return (
-      <Path d={`M ${CX - headRX + 2} ${H_CY - 2} A ${headRX} ${headRY + 4} 0 0 1 ${CX + headRX - 2} ${H_CY - 2} L ${CX + headRX + 2} ${headTop + 6} A ${headRX + 4} ${headRY + 2} 0 0 0 ${CX - headRX - 2} ${headTop + 6} Z`} fill={color} />
+      <Path d={cap(3)} fill={color} />
     );
-    case 1: return (
-      <G>
-        <Path d={`M ${CX - headRX - 2} ${H_CY - 4} A ${headRX + 4} ${headRY + 6} 0 0 1 ${CX + headRX + 2} ${H_CY - 4} L ${CX + headRX + 4} ${headTop + 4} A ${headRX + 6} ${headRY + 4} 0 0 0 ${CX - headRX - 4} ${headTop + 4} Z`} fill={color} />
-        <Path d={`M ${CX - headRX + 6} ${headTop + 22} Q ${CX} ${headTop + 12} ${CX + headRX - 6} ${headTop + 22}`} stroke={dark} strokeWidth={5.5} fill="none" strokeLinecap="round" />
-      </G>
-    );
-    case 2: return (
-      <G>
-        <Path d={`M ${CX - headRX - 4} ${H_CY} A ${headRX + 6} ${headRY + 8} 0 0 1 ${CX + headRX + 4} ${H_CY} L ${CX + headRX + 6} ${headTop + 2} C ${CX + 20} ${headTop - 6} ${CX - 20} ${headTop - 6} ${CX - headRX - 6} ${headTop + 2} Z`} fill={color} />
-        <Path d={`M ${CX - headRX - 2} ${H_CY + 2} C ${CX - headRX} ${H_CY - 8} ${CX - 12} ${headTop + 22} ${CX - 4} ${headTop + 26} Q ${CX + 4} ${headTop + 28} ${CX + 12} ${headTop + 24} C ${CX + headRX} ${headTop + 20} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY + 2}`} fill={dark} opacity={0.88} />
-      </G>
-    );
-    case 3: return (
-      <G>
-        <Path d={`M ${CX - headRX - 4} ${H_CY} A ${headRX + 6} ${headRY + 8} 0 0 1 ${CX + headRX + 4} ${H_CY} L ${CX + headRX + 8} ${headTop} C ${CX + 18} ${headTop - 8} ${CX - 18} ${headTop - 8} ${CX - headRX - 8} ${headTop} Z`} fill={color} />
-        <Path d={`M ${CX - headRX + 2} ${H_CY - 2} C ${CX - headRX + 4} ${headTop + 18} ${CX - 8} ${headTop + 28} ${CX + 4} ${headTop + 30} C ${CX + 12} ${headTop + 32} ${CX + headRX - 4} ${headTop + 26} ${CX + headRX + 2} ${H_CY}`} fill={dark} opacity={0.82} />
-        <Path d={`M ${CX - headRX - 4} ${H_CY + 6} C ${CX - headRX - 10} ${H_CY + 22} ${CX - headRX - 8} ${SH_Y + 4} ${CX - headRX - 2} ${SH_Y + 14}`} stroke={color} strokeWidth={8} fill="none" strokeLinecap="round" />
-        <Path d={`M ${CX + headRX + 4} ${H_CY + 6} C ${CX + headRX + 10} ${H_CY + 22} ${CX + headRX + 8} ${SH_Y + 4} ${CX + headRX + 2} ${SH_Y + 14}`} stroke={color} strokeWidth={8} fill="none" strokeLinecap="round" />
-      </G>
-    );
-    case 4: return (
-      <G>
-        <Circle cx={CX} cy={H_CY - 22} r={headRX + 10} fill={color} />
-        <Circle cx={CX} cy={H_CY - 30} r={headRX - 4} fill={dark} opacity={0.38} />
-        <Circle cx={CX + 14} cy={H_CY - 16} r={headRX - 10} fill={lighten(color, 10)} opacity={0.28} />
-      </G>
-    );
-    case 5: return (
-      <Path d={`M ${CX - headRX - 2} ${H_CY} C ${CX - headRX} ${H_CY - 6} ${CX - 10} ${headTop + 22} ${CX - 4} ${headTop + 26} L ${CX + 4} ${headTop + 26} C ${CX + 10} ${headTop + 22} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY}`} fill={color} />
-    );
-    case 6: return (
-      <G>
-        <Path d={`M ${CX - 9} ${H_CY + 2} L ${CX - 14} ${headTop - 10} C ${CX - 8} ${headTop - 22} ${CX + 8} ${headTop - 22} ${CX + 14} ${headTop - 10} L ${CX + 9} ${H_CY + 2} Z`} fill={color} />
-        <Path d={`M ${CX - 9} ${H_CY + 2} A ${headRX} ${headRY} 0 0 0 ${CX - headRX} ${H_CY} L ${CX - headRX + 4} ${headTop + 8} L ${CX - 10} ${headTop + 14} Z`} fill={dark} opacity={0.22} />
-        <Path d={`M ${CX + 9} ${H_CY + 2} A ${headRX} ${headRY} 0 0 1 ${CX + headRX} ${H_CY} L ${CX + headRX - 4} ${headTop + 8} L ${CX + 10} ${headTop + 14} Z`} fill={dark} opacity={0.22} />
-      </G>
-    );
+
+    // ── 1: Short Crop — slight volume with a swept front detail ────────────
+    case 1: {
+      const topY = headTop - 11;
+      return (
+        <G>
+          <Path d={cap(11)} fill={color} />
+          {/* Swept side-to-side stroke showing texture */}
+          <Path
+            d={`M ${CX - sideHX + 8} ${hairlineY + 1} Q ${CX + 5} ${topY + 10} ${CX + sideHX - 10} ${hairlineY + 3}`}
+            stroke={dark} strokeWidth={4.5} fill="none" strokeLinecap="round"
+          />
+        </G>
+      );
+    }
+
+    // ── 2: Medium — more volume, natural side coverage + forehead bangs ────
+    case 2: {
+      const topY  = headTop - 17;
+      const bangY = hairlineY + 9;          // bangs dip slightly below hairline
+      const lx    = CX - sideHX - 3;
+      const rx    = CX + sideHX + 3;
+      return (
+        <G>
+          {/* Main cap with bangs that dip onto forehead */}
+          <Path
+            d={
+              `M ${lx} ${hairlineY + 2} ` +
+              `C ${CX - headRX - 5} ${H_CY - headRY * 0.72} ${CX - headRX * 0.24} ${topY + 1} ${CX} ${topY} ` +
+              `C ${CX + headRX * 0.24} ${topY + 1} ${CX + headRX + 5} ${H_CY - headRY * 0.72} ${rx} ${hairlineY + 2} ` +
+              `Q ${CX + sideHX} ${bangY + 2} ${CX} ${bangY + 4} ` +
+              `Q ${CX - sideHX} ${bangY + 2} ${lx} ${hairlineY + 2} Z`
+            }
+            fill={color}
+          />
+          {/* Subtle highlight stripe along crown */}
+          <Path
+            d={`M ${CX - headRX * 0.38} ${topY + 5} Q ${CX} ${topY + 1} ${CX + headRX * 0.38} ${topY + 5}`}
+            stroke={light} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.35}
+          />
+        </G>
+      );
+    }
+
+    // ── 3: Long — cap + centre part + side panels falling past hairline ────
+    case 3: {
+      const topY = headTop - 13;
+      return (
+        <G>
+          <Path d={cap(13)} fill={color} />
+          {/* Centre part line */}
+          <Path
+            d={`M ${CX} ${topY + 2} L ${CX} ${hairlineY + 10}`}
+            stroke={dark} strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.55}
+          />
+          {/* Side panels that frame the face */}
+          <Path
+            d={`M ${CX - sideHX - 5} ${hairlineY} C ${CX - headRX - 9} ${H_CY + 6} ${CX - headRX - 11} ${H_CY + 26} ${CX - headRX - 5} ${H_CY + 42}`}
+            stroke={color} strokeWidth={10} fill="none" strokeLinecap="round"
+          />
+          <Path
+            d={`M ${CX + sideHX + 5} ${hairlineY} C ${CX + headRX + 9} ${H_CY + 6} ${CX + headRX + 11} ${H_CY + 26} ${CX + headRX + 5} ${H_CY + 42}`}
+            stroke={color} strokeWidth={10} fill="none" strokeLinecap="round"
+          />
+        </G>
+      );
+    }
+
+    // ── 4: Curly — rounded puff cloud ───────────────────────────────────────
+    case 4: {
+      const topY  = headTop - 24;
+      const midY  = (hairlineY + topY) / 2;
+      const puffH = (hairlineY - topY) * 0.58 + 8;
+      return (
+        <G>
+          {/* Core afro-style mass */}
+          <Ellipse cx={CX} cy={midY} rx={headRX + 15} ry={puffH} fill={color} />
+          {/* Bumpy edge puffs across the top crown */}
+          {([-28, -16, -4, 8, 20, 30] as number[]).map((dx) => (
+            <Circle key={dx} cx={CX + dx} cy={topY + 5} r={8} fill={color} />
+          ))}
+          {([-34, -20, 20, 34] as number[]).map((dx) => (
+            <Circle key={dx} cx={CX + dx} cy={topY + 14} r={6.5} fill={color} />
+          ))}
+          {/* Inner depth shadow */}
+          <Ellipse cx={CX} cy={midY + 3} rx={headRX + 5} ry={puffH * 0.52} fill={dark} opacity={0.14} />
+        </G>
+      );
+    }
+
+    // ── 5: Braids — neat cap with centre part ──────────────────────────────
+    case 5: {
+      const topY = headTop - 9;
+      return (
+        <G>
+          <Path d={cap(9)} fill={color} />
+          {/* Centre part */}
+          <Path
+            d={`M ${CX} ${topY + 2} L ${CX} ${hairlineY + 10}`}
+            stroke={dark} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.5}
+          />
+          {/* Braid texture lines either side of part */}
+          <Path d={`M ${CX - 5} ${topY + 6} C ${CX - 9} ${topY + 16} ${CX - 7} ${hairlineY - 3} ${CX - 5} ${hairlineY + 7}`}
+            stroke={dark} strokeWidth={1.5} fill="none" opacity={0.38} />
+          <Path d={`M ${CX + 5} ${topY + 6} C ${CX + 9} ${topY + 16} ${CX + 7} ${hairlineY - 3} ${CX + 5} ${hairlineY + 7}`}
+            stroke={dark} strokeWidth={1.5} fill="none" opacity={0.38} />
+        </G>
+      );
+    }
+
+    // ── 6: Mohawk — narrow rounded fin, shaved sides ───────────────────────
+    case 6: {
+      const topY  = headTop - 32;
+      const halfW = 7;
+      return (
+        <G>
+          {/* Fin shape — bezier curves all the way, no straight sides */}
+          <Path
+            d={
+              `M ${CX - halfW} ${hairlineY + 2} ` +
+              `C ${CX - halfW - 1} ${H_CY - headRY * 0.52} ${CX - halfW + 4} ${topY + 10} ${CX} ${topY} ` +
+              `C ${CX + halfW - 4} ${topY + 10} ${CX + halfW + 1} ${H_CY - headRY * 0.52} ${CX + halfW} ${hairlineY + 2} ` +
+              `Q ${CX} ${hairlineY + 6} ${CX - halfW} ${hairlineY + 2} Z`
+            }
+            fill={color}
+          />
+          {/* Ridge shadow down the centre */}
+          <Path
+            d={`M ${CX} ${hairlineY + 1} C ${CX} ${H_CY - headRY * 0.4} ${CX} ${topY + 12} ${CX} ${topY + 3}`}
+            stroke={dark} strokeWidth={1.8} fill="none" opacity={0.42}
+          />
+          {/* Shaved-side stubble dots */}
+          <Ellipse cx={CX - sideHX * 0.52} cy={hairlineY - 1} rx={sideHX * 0.40} ry={3} fill={color} opacity={0.26} />
+          <Ellipse cx={CX + sideHX * 0.52} cy={hairlineY - 1} rx={sideHX * 0.40} ry={3} fill={color} opacity={0.26} />
+        </G>
+      );
+    }
+
+    // ── 9: Ponytail — clean front cap, all hair pulled back ────────────────
     case 9: return (
-      <Path d={`M ${CX - headRX - 2} ${H_CY - 2} C ${CX - headRX} ${H_CY - 6} ${CX - 8} ${headTop + 20} ${CX - 2} ${headTop + 24} L ${CX + 2} ${headTop + 24} C ${CX + 8} ${headTop + 20} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY - 2}`} fill={color} />
+      <Path d={cap(8)} fill={color} />
     );
-    case 7: default: return (
+
+    // ── 7: Shaved — just a faint shadow at crown ────────────────────────────
+    case 7:
+    default: return (
       <Ellipse cx={CX} cy={headTop + 4} rx={headRX + 2} ry={6} fill={darken(color, 30)} opacity={0.18} />
     );
   }
 }
+
 
 // ─── Facial hair ──────────────────────────────────────────────────────────────
 
@@ -476,8 +647,12 @@ function HumanSvgAvatar({ avatar, svgW, svgH }: { avatar: Avatar; svgW: number; 
   const hairP   = HAIR_PRESETS[Math.min(avatar.hairPreset    ?? 1, HAIR_PRESETS.length    - 1)];
   const outfitP = OUTFIT_PRESETS[Math.min(avatar.outfitPreset ?? 0, OUTFIT_PRESETS.length  - 1)];
 
-  const isFem = avatar.gender === "feminine";
-  const geo: BodyGeo = isFem ? bodyP.feminine : bodyP.masculine;
+  const isFem    = avatar.gender === "feminine";
+  const isNeutral = avatar.gender === "neutral";
+  const geo: BodyGeo =
+    isFem    ? bodyP.feminine  :
+    isNeutral ? bodyP.neutral   :
+    bodyP.masculine;
 
   // ── Head geometry (per preset) ────────────────────────────────────────────
   const headRX  = head.rx;

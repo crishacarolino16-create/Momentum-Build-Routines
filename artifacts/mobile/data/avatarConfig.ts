@@ -43,6 +43,7 @@ export interface BodyPreset {
   id: number;
   name: string;
   masculine: BodyGeo;
+  neutral: BodyGeo;
   feminine: BodyGeo;
 }
 
@@ -51,18 +52,21 @@ export const BODY_PRESETS: BodyPreset[] = [
     // Lean: very narrow, long limbs — differences obvious at a glance
     id: 0, name: "Lean",
     masculine: { shHW: 26, waistHW: 16, hipHW: 21, thighHW: 8,  calfHW: 6,  upperArmW: 8,  foreArmW: 6  },
+    neutral:   { shHW: 23, waistHW: 14, hipHW: 23, thighHW: 8,  calfHW: 6,  upperArmW: 7,  foreArmW: 5  },
     feminine:  { shHW: 22, waistHW: 13, hipHW: 26, thighHW: 9,  calfHW: 6,  upperArmW: 7,  foreArmW: 5  },
   },
   {
     // Athletic: wide shoulders + dramatically narrow waist = strong V-taper
     id: 1, name: "Athletic",
     masculine: { shHW: 50, waistHW: 20, hipHW: 28, thighHW: 14, calfHW: 10, upperArmW: 18, foreArmW: 13 },
+    neutral:   { shHW: 42, waistHW: 18, hipHW: 33, thighHW: 14, calfHW: 10, upperArmW: 14, foreArmW: 10 },
     feminine:  { shHW: 38, waistHW: 16, hipHW: 40, thighHW: 15, calfHW: 10, upperArmW: 12, foreArmW: 9  },
   },
   {
     // Stocky: wide everywhere — barrel-chested, thick limbs
     id: 2, name: "Stocky",
     masculine: { shHW: 62, waistHW: 50, hipHW: 48, thighHW: 21, calfHW: 15, upperArmW: 26, foreArmW: 19 },
+    neutral:   { shHW: 54, waistHW: 42, hipHW: 50, thighHW: 21, calfHW: 15, upperArmW: 21, foreArmW: 15 },
     feminine:  { shHW: 50, waistHW: 38, hipHW: 54, thighHW: 22, calfHW: 15, upperArmW: 18, foreArmW: 13 },
   },
 ];
