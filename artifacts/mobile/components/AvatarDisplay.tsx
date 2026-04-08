@@ -1,7 +1,8 @@
 /**
- * AvatarDisplay — renders the Momentum avatar by looking up all geometry
- * from preset definitions in data/avatarConfig.ts.
- * No freeform geometry generation — every shape is driven by a preset index.
+ * AvatarDisplay — preset-driven SVG avatar.
+ * All geometry resolved from data/avatarConfig.ts preset lookups.
+ * Features: stage backgrounds, sport equipment, visually distinct outfits,
+ * and dramatically different body types (Lean / Athletic V-taper / Stocky).
  */
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, View, ViewStyle } from "react-native";
@@ -10,6 +11,7 @@ import Svg, {
   Defs,
   Ellipse,
   G,
+  Line,
   Path,
   RadialGradient,
   Rect,
@@ -31,7 +33,7 @@ import {
 import { Avatar, AvatarState } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
-// ─── Re-export palette lists so builder can import them ──────────────────────
+// ─── Re-exports for builder ───────────────────────────────────────────────────
 export {
   EYE_COLORS_LIST,
   GEAR_COLORS_LIST,
@@ -61,7 +63,7 @@ export function getAvatarStateLabel(state: AvatarState): string {
   }
 }
 
-// ─── Color utilities ──────────────────────────────────────────────────────────
+// ─── Colour utilities ─────────────────────────────────────────────────────────
 
 function darken(hex: string, amount = 20): string {
   const n = parseInt(hex.replace("#", ""), 16);
@@ -78,235 +80,307 @@ function lighten(hex: string, amount = 20): string {
   return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
 }
 
-// ─── SVG coordinate constants (fixed skeleton rig) ───────────────────────────
-// All parts are anchored to this same coordinate system, ensuring all
-// animations and meshes work across every body type.
+// ─── Fixed skeleton rig constants ─────────────────────────────────────────────
+// Every mesh is anchored to these coordinates. Changing body type swaps the
+// BodyGeo widths; the Y-positions below NEVER change (consistent rig).
 
 const VB_W = 200;
 const VB_H = 340;
-const CX = 100;
+const CX   = 100;
 
-// Head anchor (center of head ellipse)
+// Head anchor
 const H_CY = 52;
-
-// Derived head bounds — updated per HeadPreset at render time
 // Neck
-const NECK_HW = 11;
-
-// Body landmarks (fixed skeleton positions)
-const SH_Y    = 118;   // shoulder line
-const WAIST_Y = SH_Y + 44;
-const HIP_Y   = WAIST_Y + 18;
+const NECK_HW  = 11;
+// Body skeleton (Y-positions — fixed for all body types)
+const SH_Y     = 118;
+const WAIST_Y  = SH_Y + 44;
+const HIP_Y    = WAIST_Y + 18;
 const CROTCH_Y = HIP_Y + 10;
 const KNEE_Y   = CROTCH_Y + 52;
 const ANKLE_Y  = KNEE_Y + 48;
 const FOOT_Y   = ANKLE_Y + 10;
+// Arms
+const ELB_Y    = SH_Y + 36;
+const HAND_Y   = ELB_Y + 34;
+// Face
+const EYE_SEP  = 11;
+const BROW_GAP = 12;
 
-// Face feature positions relative to head center
-const EYE_SEP  = 11;   // half-gap between eye centres
-const BROW_GAP = 12;   // eyebrow Y above eye centre
+// ─── Stage background ─────────────────────────────────────────────────────────
 
-// ─── Hair: back layer (behind head) ──────────────────────────────────────────
-
-function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
-  preset: number; color: string;
-  headRX: number; headRY: number; headTop: number; headBot: number;
-}) {
-  const dark = darken(color, 22);
-
+function StageBackground({ preset }: { preset: number }) {
   switch (preset) {
-    case 3: // Long — wide back panel extending below shoulders
+    case 1: // Gym — dark with rack silhouette
       return (
         <G>
-          <Path
-            d={`M ${CX - headRX - 4} ${H_CY + 4} C ${CX - headRX - 14} ${SH_Y + 10} ${CX - headRX - 10} ${SH_Y + 38} ${CX - headRX} ${SH_Y + 68} L ${CX + headRX} ${SH_Y + 68} C ${CX + headRX + 10} ${SH_Y + 38} ${CX + headRX + 14} ${SH_Y + 10} ${CX + headRX + 4} ${H_CY + 4} A ${headRX + 6} ${headRY + 6} 0 0 0 ${CX - headRX - 4} ${H_CY + 4} Z`}
-            fill={color}
-          />
-          <Path
-            d={`M ${CX - 10} ${headBot - 4} C ${CX - 12} ${SH_Y + 18} ${CX - 10} ${SH_Y + 48} ${CX - 8} ${SH_Y + 70} L ${CX + 8} ${SH_Y + 70} C ${CX + 10} ${SH_Y + 48} ${CX + 12} ${SH_Y + 18} ${CX + 10} ${headBot - 4} Z`}
-            fill={dark}
-          />
-        </G>
-      );
-
-    case 4: // Curly — large puff behind head
-      return (
-        <G>
-          <Circle cx={CX - headRX + 2} cy={H_CY - 6} r={headRX - 3} fill={color} />
-          <Circle cx={CX + headRX - 2} cy={H_CY - 6} r={headRX - 3} fill={color} />
-          <Circle cx={CX} cy={H_CY - 22} r={headRX + 10} fill={color} />
-        </G>
-      );
-
-    case 5: // Braids — back cap + braid strands
-      return (
-        <G>
-          <Path
-            d={`M ${CX - headRX} ${H_CY} A ${headRX + 4} ${headRY + 4} 0 0 1 ${CX + headRX} ${H_CY} L ${CX + headRX + 6} ${headTop + 4} A ${headRX + 8} ${headRY + 8} 0 0 0 ${CX - headRX - 6} ${headTop + 4} Z`}
-            fill={color}
-          />
-          {[-18, -6, 6, 18].map((ox, i) => (
-            <Path
-              key={i}
-              d={`M ${CX + ox} ${headBot - 4} C ${CX + ox - 3} ${SH_Y + 18} ${CX + ox + 3} ${SH_Y + 48} ${CX + ox} ${SH_Y + 62}`}
-              stroke={i % 2 === 0 ? color : dark}
-              strokeWidth={5}
-              fill="none"
-              strokeLinecap="round"
-            />
+          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#1A1A1A" />
+          {/* floor */}
+          <Rect x={0} y={VB_H - 50} width={VB_W} height={50} fill="#222" />
+          {/* rubber mat lines */}
+          {[0, 20, 40, 60, 80, 100].map((ox) => (
+            <Line key={ox} x1={ox} y1={VB_H - 50} x2={ox} y2={VB_H} stroke="#2A2A2A" strokeWidth={1} />
           ))}
+          {/* weight rack silhouette (left) */}
+          <Rect x={2}  y={VB_H - 140} width={6}  height={90} fill="#2E2E2E" rx={2} />
+          <Rect x={2}  y={VB_H - 160} width={20} height={6}  fill="#2E2E2E" rx={2} />
+          <Rect x={8}  y={VB_H - 154} width={4}  height={50} fill="#2E2E2E" rx={2} />
+          {/* weight rack silhouette (right) */}
+          <Rect x={VB_W - 8}  y={VB_H - 140} width={6}  height={90} fill="#2E2E2E" rx={2} />
+          <Rect x={VB_W - 22} y={VB_H - 160} width={20} height={6}  fill="#2E2E2E" rx={2} />
+          <Rect x={VB_W - 12} y={VB_H - 154} width={4}  height={50} fill="#2E2E2E" rx={2} />
         </G>
       );
 
-    case 8: // Bun — rounded mass at back/top of head
+    case 2: // Running Track — red oval on dark
       return (
         <G>
-          <Circle cx={CX} cy={headTop + 2} r={14} fill={color} />
-          <Circle cx={CX} cy={headTop + 2} r={10} fill={dark} opacity={0.4} />
-          {/* Bun wrap lines */}
-          <Path d={`M ${CX - 8} ${headTop + 4} A 8 8 0 0 1 ${CX + 8} ${headTop + 4}`} stroke={dark} strokeWidth={1.5} fill="none" />
+          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#1A1008" />
+          {/* outer track oval */}
+          <Ellipse cx={CX} cy={VB_H - 30} rx={90} ry={54} fill="#B03A2E" />
+          <Ellipse cx={CX} cy={VB_H - 30} rx={70} ry={40} fill="#1A1008" />
+          {/* inner grass */}
+          <Ellipse cx={CX} cy={VB_H - 30} rx={65} ry={36} fill="#1A2E0A" />
+          {/* lane lines */}
+          {[82, 74, 66].map((r) => (
+            <Ellipse key={r} cx={CX} cy={VB_H - 30} rx={r} ry={r * 0.6} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={0.8} />
+          ))}
+          {/* starting line */}
+          <Line x1={CX} y1={VB_H - 82} x2={CX} y2={VB_H - 84} stroke="white" strokeWidth={12} opacity={0.5} />
         </G>
       );
 
-    case 9: // Ponytail — back hair + tail strand
+    case 3: // Basketball Court — hardwood floor + court lines
       return (
         <G>
-          <Path
-            d={`M ${CX - headRX} ${H_CY - 4} A ${headRX + 2} ${headRY + 2} 0 0 1 ${CX + headRX} ${H_CY - 4} L ${CX + headRX + 4} ${headTop + 6} A ${headRX + 6} ${headRY + 4} 0 0 0 ${CX - headRX - 4} ${headTop + 6} Z`}
-            fill={color}
-          />
-          {/* Tail band + strand */}
-          <Rect x={CX - 5} y={headTop + 18} width={10} height={6} rx={3} fill={dark} />
-          <Path
-            d={`M ${CX} ${headTop + 24} C ${CX + 8} ${SH_Y} ${CX + 12} ${SH_Y + 18} ${CX + 4} ${SH_Y + 36}`}
-            stroke={color}
-            strokeWidth={10}
-            fill="none"
-            strokeLinecap="round"
-          />
+          {/* hardwood floor */}
+          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#C8963A" />
+          {/* wood grain lines */}
+          {Array.from({ length: 22 }, (_, i) => (
+            <Line key={i} x1={0} y1={i * 16} x2={VB_W} y2={i * 16} stroke="#B8862E" strokeWidth={0.8} />
+          ))}
+          {/* court lines */}
+          <Rect x={12} y={12} width={VB_W - 24} height={VB_H - 24} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={2} />
+          {/* center circle */}
+          <Circle cx={CX} cy={VB_H / 2} r={32} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={2} />
+          <Line x1={CX} y1={12} x2={CX} y2={VB_H - 12} stroke="rgba(255,255,255,0.35)" strokeWidth={1.5} />
+          {/* three-point arc (bottom) */}
+          <Path d={`M 22 ${VB_H - 14} A 60 60 0 0 1 ${VB_W - 22} ${VB_H - 14}`} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={2} />
         </G>
       );
+
+    case 4: // Ice Rink — white ice + blue lines
+      return (
+        <G>
+          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#D6EEF8" />
+          {/* ice texture lines */}
+          {Array.from({ length: 12 }, (_, i) => (
+            <Line key={i} x1={0} y1={i * 28} x2={VB_W} y2={i * 28} stroke="rgba(180,210,230,0.5)" strokeWidth={0.7} />
+          ))}
+          {/* red centre line */}
+          <Line x1={CX} y1={0} x2={CX} y2={VB_H} stroke="#CC2222" strokeWidth={3} opacity={0.7} />
+          {/* blue lines */}
+          <Line x1={60} y1={0} x2={60} y2={VB_H} stroke="#1A44CC" strokeWidth={2} opacity={0.6} />
+          <Line x1={140} y1={0} x2={140} y2={VB_H} stroke="#1A44CC" strokeWidth={2} opacity={0.6} />
+          {/* face-off circles */}
+          <Circle cx={CX} cy={VB_H / 2} r={28} fill="none" stroke="#CC2222" strokeWidth={1.5} opacity={0.5} />
+          <Circle cx={40}  cy={80}        r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
+          <Circle cx={160} cy={80}        r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
+          <Circle cx={40}  cy={260}       r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
+          <Circle cx={160} cy={260}       r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
+        </G>
+      );
+
+    default: // None
+      return null;
+  }
+}
+
+// ─── Sport equipment ──────────────────────────────────────────────────────────
+
+function Equipment({ type, geo, skin }: { type: string; geo: BodyGeo; skin: string }) {
+  // Right-hand anchor
+  const ax   = CX + geo.shHW;
+  const fw   = geo.foreArmW;
+  const hx   = ax + fw * 0.6 + 2;  // hand center X (right side)
+  const hy   = HAND_Y + 3;          // hand center Y
+
+  switch (type) {
+    case "bottle": {
+      // Slim water bottle: below/right of right hand
+      const bx = hx + 4;
+      const by = hy - 2;
+      return (
+        <G>
+          <Rect x={bx - 5} y={by} width={10} height={22} rx={4} fill="#E8F4FE" stroke="rgba(0,0,0,0.15)" strokeWidth={0.8} />
+          <Rect x={bx - 3} y={by - 3} width={6} height={5} rx={2} fill="#A8D4F0" />
+          {/* label stripe */}
+          <Rect x={bx - 5} y={by + 7} width={10} height={5} rx={0} fill="#3B9EE0" opacity={0.6} />
+        </G>
+      );
+    }
+
+    case "dumbbell": {
+      // Dumbbell across right hand area
+      const dx = hx + 2;
+      const dy = hy;
+      return (
+        <G>
+          {/* bar */}
+          <Rect x={dx - 2} y={dy - 8} width={4} height={16} rx={2} fill="#888" />
+          {/* weights */}
+          <Ellipse cx={dx} cy={dy - 8}  rx={8} ry={4} fill="#555" />
+          <Ellipse cx={dx} cy={dy + 8}  rx={8} ry={4} fill="#555" />
+          <Ellipse cx={dx} cy={dy - 9}  rx={6} ry={3} fill="#666" />
+          <Ellipse cx={dx} cy={dy + 9}  rx={6} ry={3} fill="#666" />
+        </G>
+      );
+    }
+
+    case "basketball": {
+      // Basketball sphere next to right hand
+      const bx = hx + 10;
+      const by = hy - 2;
+      const r  = 12;
+      return (
+        <G>
+          <Circle cx={bx} cy={by} r={r} fill="#E8651A" />
+          {/* seam lines */}
+          <Path d={`M ${bx - r} ${by} A ${r} ${r} 0 0 1 ${bx + r} ${by}`} fill="none" stroke="#3A1A00" strokeWidth={0.9} opacity={0.7} />
+          <Path d={`M ${bx} ${by - r} A ${r} ${r} 0 0 1 ${bx} ${by + r}`} fill="none" stroke="#3A1A00" strokeWidth={0.9} opacity={0.7} />
+          <Path d={`M ${bx - r + 3} ${by - 8} Q ${bx - 4} ${by} ${bx - r + 3} ${by + 8}`} fill="none" stroke="#3A1A00" strokeWidth={0.9} opacity={0.6} />
+          <Path d={`M ${bx + r - 3} ${by - 8} Q ${bx + 4} ${by} ${bx + r - 3} ${by + 8}`} fill="none" stroke="#3A1A00" strokeWidth={0.9} opacity={0.6} />
+        </G>
+      );
+    }
+
+    case "goggles": {
+      // Swim goggles strapped to forehead — rendered at head level (no arm pos needed)
+      const gx = CX;
+      const gy = H_CY - 30;
+      return (
+        <G>
+          {/* strap */}
+          <Path d={`M ${gx - 22} ${gy + 2} Q ${gx} ${gy - 6} ${gx + 22} ${gy + 2}`} stroke="#1A1A6E" strokeWidth={3} fill="none" />
+          {/* left lens */}
+          <Ellipse cx={gx - 9} cy={gy + 3} rx={8} ry={5} fill="#3A88C8" opacity={0.7} stroke="#1A1A6E" strokeWidth={1.2} />
+          {/* right lens */}
+          <Ellipse cx={gx + 9} cy={gy + 3} rx={8} ry={5} fill="#3A88C8" opacity={0.7} stroke="#1A1A6E" strokeWidth={1.2} />
+          {/* bridge */}
+          <Line x1={gx - 1} y1={gy + 3} x2={gx + 1} y2={gy + 3} stroke="#1A1A6E" strokeWidth={2} />
+          {/* lens shine */}
+          <Ellipse cx={gx - 11} cy={gy + 1} rx={2.5} ry={1.5} fill="white" opacity={0.45} />
+          <Ellipse cx={gx + 7}  cy={gy + 1} rx={2.5} ry={1.5} fill="white" opacity={0.45} />
+        </G>
+      );
+    }
 
     default:
       return null;
   }
 }
 
-// ─── Hair: front layer (bangs over head) ─────────────────────────────────────
+// ─── Hair: back layer ─────────────────────────────────────────────────────────
+
+function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
+  preset: number; color: string;
+  headRX: number; headRY: number; headTop: number; headBot: number;
+}) {
+  const dark = darken(color, 22);
+  switch (preset) {
+    case 3: return (
+      <G>
+        <Path d={`M ${CX - headRX - 4} ${H_CY + 4} C ${CX - headRX - 14} ${SH_Y + 10} ${CX - headRX - 10} ${SH_Y + 38} ${CX - headRX} ${SH_Y + 68} L ${CX + headRX} ${SH_Y + 68} C ${CX + headRX + 10} ${SH_Y + 38} ${CX + headRX + 14} ${SH_Y + 10} ${CX + headRX + 4} ${H_CY + 4} A ${headRX + 6} ${headRY + 6} 0 0 0 ${CX - headRX - 4} ${H_CY + 4} Z`} fill={color} />
+        <Path d={`M ${CX - 10} ${headBot - 4} C ${CX - 12} ${SH_Y + 18} ${CX - 10} ${SH_Y + 48} ${CX - 8} ${SH_Y + 70} L ${CX + 8} ${SH_Y + 70} C ${CX + 10} ${SH_Y + 48} ${CX + 12} ${SH_Y + 18} ${CX + 10} ${headBot - 4} Z`} fill={dark} />
+      </G>
+    );
+    case 4: return (
+      <G>
+        <Circle cx={CX - headRX + 2} cy={H_CY - 6} r={headRX - 3} fill={color} />
+        <Circle cx={CX + headRX - 2} cy={H_CY - 6} r={headRX - 3} fill={color} />
+        <Circle cx={CX} cy={H_CY - 22} r={headRX + 10} fill={color} />
+      </G>
+    );
+    case 5: return (
+      <G>
+        <Path d={`M ${CX - headRX} ${H_CY} A ${headRX + 4} ${headRY + 4} 0 0 1 ${CX + headRX} ${H_CY} L ${CX + headRX + 6} ${headTop + 4} A ${headRX + 8} ${headRY + 8} 0 0 0 ${CX - headRX - 6} ${headTop + 4} Z`} fill={color} />
+        {[-18, -6, 6, 18].map((ox, i) => (
+          <Path key={i} d={`M ${CX + ox} ${headBot - 4} C ${CX + ox - 3} ${SH_Y + 18} ${CX + ox + 3} ${SH_Y + 48} ${CX + ox} ${SH_Y + 62}`} stroke={i % 2 === 0 ? color : dark} strokeWidth={5} fill="none" strokeLinecap="round" />
+        ))}
+      </G>
+    );
+    case 8: return (
+      <G>
+        <Circle cx={CX} cy={headTop + 2} r={14} fill={color} />
+        <Circle cx={CX} cy={headTop + 2} r={10} fill={dark} opacity={0.4} />
+        <Path d={`M ${CX - 8} ${headTop + 4} A 8 8 0 0 1 ${CX + 8} ${headTop + 4}`} stroke={dark} strokeWidth={1.5} fill="none" />
+      </G>
+    );
+    case 9: return (
+      <G>
+        <Path d={`M ${CX - headRX} ${H_CY - 4} A ${headRX + 2} ${headRY + 2} 0 0 1 ${CX + headRX} ${H_CY - 4} L ${CX + headRX + 4} ${headTop + 6} A ${headRX + 6} ${headRY + 4} 0 0 0 ${CX - headRX - 4} ${headTop + 6} Z`} fill={color} />
+        <Rect x={CX - 5} y={headTop + 18} width={10} height={6} rx={3} fill={dark} />
+        <Path d={`M ${CX} ${headTop + 24} C ${CX + 8} ${SH_Y} ${CX + 12} ${SH_Y + 18} ${CX + 4} ${SH_Y + 36}`} stroke={color} strokeWidth={10} fill="none" strokeLinecap="round" />
+      </G>
+    );
+    default: return null;
+  }
+}
+
+// ─── Hair: front layer ────────────────────────────────────────────────────────
 
 function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
   preset: number; color: string;
   headRX: number; headRY: number; headTop: number; headBot: number;
 }) {
   const dark = darken(color, 22);
-
   switch (preset) {
-    case 0: // Buzz cut — tight cap, no bangs
-      return (
-        <Path
-          d={`M ${CX - headRX + 2} ${H_CY - 2} A ${headRX} ${headRY + 4} 0 0 1 ${CX + headRX - 2} ${H_CY - 2} L ${CX + headRX + 2} ${headTop + 6} A ${headRX + 4} ${headRY + 2} 0 0 0 ${CX - headRX - 2} ${headTop + 6} Z`}
-          fill={color}
-        />
-      );
-
-    case 1: // Short crop — front fringe across forehead
-      return (
-        <G>
-          <Path
-            d={`M ${CX - headRX - 2} ${H_CY - 4} A ${headRX + 4} ${headRY + 6} 0 0 1 ${CX + headRX + 2} ${H_CY - 4} L ${CX + headRX + 4} ${headTop + 4} A ${headRX + 6} ${headRY + 4} 0 0 0 ${CX - headRX - 4} ${headTop + 4} Z`}
-            fill={color}
-          />
-          <Path
-            d={`M ${CX - headRX + 6} ${headTop + 22} Q ${CX} ${headTop + 12} ${CX + headRX - 6} ${headTop + 22}`}
-            stroke={dark}
-            strokeWidth={5.5}
-            fill="none"
-            strokeLinecap="round"
-          />
-        </G>
-      );
-
-    case 2: // Medium — full bangs panel
-      return (
-        <G>
-          <Path
-            d={`M ${CX - headRX - 4} ${H_CY} A ${headRX + 6} ${headRY + 8} 0 0 1 ${CX + headRX + 4} ${H_CY} L ${CX + headRX + 6} ${headTop + 2} C ${CX + 20} ${headTop - 6} ${CX - 20} ${headTop - 6} ${CX - headRX - 6} ${headTop + 2} Z`}
-            fill={color}
-          />
-          <Path
-            d={`M ${CX - headRX - 2} ${H_CY + 2} C ${CX - headRX} ${H_CY - 8} ${CX - 12} ${headTop + 22} ${CX - 4} ${headTop + 26} Q ${CX + 4} ${headTop + 28} ${CX + 12} ${headTop + 24} C ${CX + headRX} ${headTop + 20} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY + 2}`}
-            fill={dark}
-            opacity={0.88}
-          />
-        </G>
-      );
-
-    case 3: // Long — swept side bangs
-      return (
-        <G>
-          <Path
-            d={`M ${CX - headRX - 4} ${H_CY} A ${headRX + 6} ${headRY + 8} 0 0 1 ${CX + headRX + 4} ${H_CY} L ${CX + headRX + 8} ${headTop} C ${CX + 18} ${headTop - 8} ${CX - 18} ${headTop - 8} ${CX - headRX - 8} ${headTop} Z`}
-            fill={color}
-          />
-          <Path
-            d={`M ${CX - headRX + 2} ${H_CY - 2} C ${CX - headRX + 4} ${headTop + 18} ${CX - 8} ${headTop + 28} ${CX + 4} ${headTop + 30} C ${CX + 12} ${headTop + 32} ${CX + headRX - 4} ${headTop + 26} ${CX + headRX + 2} ${H_CY}`}
-            fill={dark}
-            opacity={0.82}
-          />
-          <Path d={`M ${CX - headRX - 4} ${H_CY + 6} C ${CX - headRX - 10} ${H_CY + 22} ${CX - headRX - 8} ${SH_Y + 4} ${CX - headRX - 2} ${SH_Y + 14}`} stroke={color} strokeWidth={8} fill="none" strokeLinecap="round" />
-          <Path d={`M ${CX + headRX + 4} ${H_CY + 6} C ${CX + headRX + 10} ${H_CY + 22} ${CX + headRX + 8} ${SH_Y + 4} ${CX + headRX + 2} ${SH_Y + 14}`} stroke={color} strokeWidth={8} fill="none" strokeLinecap="round" />
-        </G>
-      );
-
-    case 4: // Curly / Afro — large round puff in front too
-      return (
-        <G>
-          <Circle cx={CX} cy={H_CY - 22} r={headRX + 10} fill={color} />
-          <Circle cx={CX} cy={H_CY - 30} r={headRX - 4} fill={dark} opacity={0.38} />
-          <Circle cx={CX + 14} cy={H_CY - 16} r={headRX - 10} fill={lighten(color, 10)} opacity={0.28} />
-        </G>
-      );
-
-    case 5: // Braids — bangs overlay
-      return (
-        <Path
-          d={`M ${CX - headRX - 2} ${H_CY} C ${CX - headRX} ${H_CY - 6} ${CX - 10} ${headTop + 22} ${CX - 4} ${headTop + 26} L ${CX + 4} ${headTop + 26} C ${CX + 10} ${headTop + 22} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY}`}
-          fill={color}
-        />
-      );
-
-    case 6: // Mohawk — central strip + shaved sides
-      return (
-        <G>
-          <Path
-            d={`M ${CX - 9} ${H_CY + 2} L ${CX - 14} ${headTop - 10} C ${CX - 8} ${headTop - 22} ${CX + 8} ${headTop - 22} ${CX + 14} ${headTop - 10} L ${CX + 9} ${H_CY + 2} Z`}
-            fill={color}
-          />
-          <Path d={`M ${CX - 9} ${H_CY + 2} A ${headRX} ${headRY} 0 0 0 ${CX - headRX} ${H_CY} L ${CX - headRX + 4} ${headTop + 8} L ${CX - 10} ${headTop + 14} Z`} fill={dark} opacity={0.22} />
-          <Path d={`M ${CX + 9} ${H_CY + 2} A ${headRX} ${headRY} 0 0 1 ${CX + headRX} ${H_CY} L ${CX + headRX - 4} ${headTop + 8} L ${CX + 10} ${headTop + 14} Z`} fill={dark} opacity={0.22} />
-        </G>
-      );
-
-    case 9: // Ponytail — minimal front fringe
-      return (
-        <Path
-          d={`M ${CX - headRX - 2} ${H_CY - 2} C ${CX - headRX} ${H_CY - 6} ${CX - 8} ${headTop + 20} ${CX - 2} ${headTop + 24} L ${CX + 2} ${headTop + 24} C ${CX + 8} ${headTop + 20} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY - 2}`}
-          fill={color}
-        />
-      );
-
-    case 7: // Shaved — faint stubble hint
-    default:
-      return (
-        <Ellipse
-          cx={CX}
-          cy={headTop + 4}
-          rx={headRX + 2}
-          ry={6}
-          fill={darken(color, 30)}
-          opacity={0.18}
-        />
-      );
+    case 0: return (
+      <Path d={`M ${CX - headRX + 2} ${H_CY - 2} A ${headRX} ${headRY + 4} 0 0 1 ${CX + headRX - 2} ${H_CY - 2} L ${CX + headRX + 2} ${headTop + 6} A ${headRX + 4} ${headRY + 2} 0 0 0 ${CX - headRX - 2} ${headTop + 6} Z`} fill={color} />
+    );
+    case 1: return (
+      <G>
+        <Path d={`M ${CX - headRX - 2} ${H_CY - 4} A ${headRX + 4} ${headRY + 6} 0 0 1 ${CX + headRX + 2} ${H_CY - 4} L ${CX + headRX + 4} ${headTop + 4} A ${headRX + 6} ${headRY + 4} 0 0 0 ${CX - headRX - 4} ${headTop + 4} Z`} fill={color} />
+        <Path d={`M ${CX - headRX + 6} ${headTop + 22} Q ${CX} ${headTop + 12} ${CX + headRX - 6} ${headTop + 22}`} stroke={dark} strokeWidth={5.5} fill="none" strokeLinecap="round" />
+      </G>
+    );
+    case 2: return (
+      <G>
+        <Path d={`M ${CX - headRX - 4} ${H_CY} A ${headRX + 6} ${headRY + 8} 0 0 1 ${CX + headRX + 4} ${H_CY} L ${CX + headRX + 6} ${headTop + 2} C ${CX + 20} ${headTop - 6} ${CX - 20} ${headTop - 6} ${CX - headRX - 6} ${headTop + 2} Z`} fill={color} />
+        <Path d={`M ${CX - headRX - 2} ${H_CY + 2} C ${CX - headRX} ${H_CY - 8} ${CX - 12} ${headTop + 22} ${CX - 4} ${headTop + 26} Q ${CX + 4} ${headTop + 28} ${CX + 12} ${headTop + 24} C ${CX + headRX} ${headTop + 20} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY + 2}`} fill={dark} opacity={0.88} />
+      </G>
+    );
+    case 3: return (
+      <G>
+        <Path d={`M ${CX - headRX - 4} ${H_CY} A ${headRX + 6} ${headRY + 8} 0 0 1 ${CX + headRX + 4} ${H_CY} L ${CX + headRX + 8} ${headTop} C ${CX + 18} ${headTop - 8} ${CX - 18} ${headTop - 8} ${CX - headRX - 8} ${headTop} Z`} fill={color} />
+        <Path d={`M ${CX - headRX + 2} ${H_CY - 2} C ${CX - headRX + 4} ${headTop + 18} ${CX - 8} ${headTop + 28} ${CX + 4} ${headTop + 30} C ${CX + 12} ${headTop + 32} ${CX + headRX - 4} ${headTop + 26} ${CX + headRX + 2} ${H_CY}`} fill={dark} opacity={0.82} />
+        <Path d={`M ${CX - headRX - 4} ${H_CY + 6} C ${CX - headRX - 10} ${H_CY + 22} ${CX - headRX - 8} ${SH_Y + 4} ${CX - headRX - 2} ${SH_Y + 14}`} stroke={color} strokeWidth={8} fill="none" strokeLinecap="round" />
+        <Path d={`M ${CX + headRX + 4} ${H_CY + 6} C ${CX + headRX + 10} ${H_CY + 22} ${CX + headRX + 8} ${SH_Y + 4} ${CX + headRX + 2} ${SH_Y + 14}`} stroke={color} strokeWidth={8} fill="none" strokeLinecap="round" />
+      </G>
+    );
+    case 4: return (
+      <G>
+        <Circle cx={CX} cy={H_CY - 22} r={headRX + 10} fill={color} />
+        <Circle cx={CX} cy={H_CY - 30} r={headRX - 4} fill={dark} opacity={0.38} />
+        <Circle cx={CX + 14} cy={H_CY - 16} r={headRX - 10} fill={lighten(color, 10)} opacity={0.28} />
+      </G>
+    );
+    case 5: return (
+      <Path d={`M ${CX - headRX - 2} ${H_CY} C ${CX - headRX} ${H_CY - 6} ${CX - 10} ${headTop + 22} ${CX - 4} ${headTop + 26} L ${CX + 4} ${headTop + 26} C ${CX + 10} ${headTop + 22} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY}`} fill={color} />
+    );
+    case 6: return (
+      <G>
+        <Path d={`M ${CX - 9} ${H_CY + 2} L ${CX - 14} ${headTop - 10} C ${CX - 8} ${headTop - 22} ${CX + 8} ${headTop - 22} ${CX + 14} ${headTop - 10} L ${CX + 9} ${H_CY + 2} Z`} fill={color} />
+        <Path d={`M ${CX - 9} ${H_CY + 2} A ${headRX} ${headRY} 0 0 0 ${CX - headRX} ${H_CY} L ${CX - headRX + 4} ${headTop + 8} L ${CX - 10} ${headTop + 14} Z`} fill={dark} opacity={0.22} />
+        <Path d={`M ${CX + 9} ${H_CY + 2} A ${headRX} ${headRY} 0 0 1 ${CX + headRX} ${H_CY} L ${CX + headRX - 4} ${headTop + 8} L ${CX + 10} ${headTop + 14} Z`} fill={dark} opacity={0.22} />
+      </G>
+    );
+    case 9: return (
+      <Path d={`M ${CX - headRX - 2} ${H_CY - 2} C ${CX - headRX} ${H_CY - 6} ${CX - 8} ${headTop + 20} ${CX - 2} ${headTop + 24} L ${CX + 2} ${headTop + 24} C ${CX + 8} ${headTop + 20} ${CX + headRX} ${H_CY - 6} ${CX + headRX + 2} ${H_CY - 2}`} fill={color} />
+    );
+    case 7: default: return (
+      <Ellipse cx={CX} cy={headTop + 4} rx={headRX + 2} ry={6} fill={darken(color, 30)} opacity={0.18} />
+    );
   }
 }
 
@@ -317,65 +391,44 @@ function FacialHair({ style, hairColor, mouthY, headBot, headRX }: {
 }) {
   const jawY = headBot - 14;
   const chinY = headBot - 4;
-
   switch (style) {
-    case 1: // Stubble — dot texture around jaw
-      return (
-        <G opacity={0.42}>
-          {[-8, -4, 0, 4, 8].map((dx) => (
-            <G key={dx}>
-              <Circle cx={CX + dx}     cy={jawY + 2}  r={1}   fill={hairColor} />
-              <Circle cx={CX + dx + 2} cy={jawY + 6}  r={1}   fill={hairColor} />
-              <Circle cx={CX + dx - 2} cy={jawY + 10} r={1}   fill={hairColor} />
-            </G>
-          ))}
-          {[-10, -6, -2, 2, 6, 10].map((dx) => (
-            <Circle key={dx} cx={CX + dx} cy={jawY - 1} r={0.9} fill={hairColor} />
-          ))}
-        </G>
-      );
-
-    case 2: // Mustache
-      return (
-        <Path
-          d={`M ${CX - 9} ${mouthY - 3} C ${CX - 7} ${mouthY - 7} ${CX - 2} ${mouthY - 6} ${CX} ${mouthY - 4} C ${CX + 2} ${mouthY - 6} ${CX + 7} ${mouthY - 7} ${CX + 9} ${mouthY - 3}`}
-          fill={hairColor}
-        />
-      );
-
-    case 3: // Goatee — mustache + chin patch
-      return (
-        <G>
-          <Path
-            d={`M ${CX - 9} ${mouthY - 3} C ${CX - 7} ${mouthY - 7} ${CX - 2} ${mouthY - 6} ${CX} ${mouthY - 4} C ${CX + 2} ${mouthY - 6} ${CX + 7} ${mouthY - 7} ${CX + 9} ${mouthY - 3}`}
-            fill={hairColor}
-          />
-          <Ellipse cx={CX} cy={chinY + 2} rx={6} ry={5} fill={hairColor} />
-          <Rect x={CX - 2} y={mouthY + 2} width={4} height={chinY - mouthY - 2} fill={hairColor} />
-        </G>
-      );
-
-    case 4: // Full beard — frames entire lower face
-      return (
-        <Path
-          d={`M ${CX - headRX + 6} ${H_CY + 16} C ${CX - headRX + 2} ${jawY} ${CX - 10} ${chinY + 4} ${CX} ${chinY + 6} C ${CX + 10} ${chinY + 4} ${CX + headRX - 2} ${jawY} ${CX + headRX - 6} ${H_CY + 16} C ${CX + headRX - 10} ${H_CY + 8} ${CX - headRX + 10} ${H_CY + 8} ${CX - headRX + 6} ${H_CY + 16} Z`}
-          fill={hairColor}
-          opacity={0.88}
-        />
-      );
-
-    default:
-      return null;
+    case 1: return (
+      <G opacity={0.42}>
+        {[-8, -4, 0, 4, 8].map((dx) => (
+          <G key={dx}>
+            <Circle cx={CX + dx}     cy={jawY + 2}  r={1}   fill={hairColor} />
+            <Circle cx={CX + dx + 2} cy={jawY + 6}  r={1}   fill={hairColor} />
+            <Circle cx={CX + dx - 2} cy={jawY + 10} r={1}   fill={hairColor} />
+          </G>
+        ))}
+        {[-10, -6, -2, 2, 6, 10].map((dx) => (
+          <Circle key={dx} cx={CX + dx} cy={jawY - 1} r={0.9} fill={hairColor} />
+        ))}
+      </G>
+    );
+    case 2: return (
+      <Path d={`M ${CX - 9} ${mouthY - 3} C ${CX - 7} ${mouthY - 7} ${CX - 2} ${mouthY - 6} ${CX} ${mouthY - 4} C ${CX + 2} ${mouthY - 6} ${CX + 7} ${mouthY - 7} ${CX + 9} ${mouthY - 3}`} fill={hairColor} />
+    );
+    case 3: return (
+      <G>
+        <Path d={`M ${CX - 9} ${mouthY - 3} C ${CX - 7} ${mouthY - 7} ${CX - 2} ${mouthY - 6} ${CX} ${mouthY - 4} C ${CX + 2} ${mouthY - 6} ${CX + 7} ${mouthY - 7} ${CX + 9} ${mouthY - 3}`} fill={hairColor} />
+        <Ellipse cx={CX} cy={chinY + 2} rx={6} ry={5} fill={hairColor} />
+        <Rect x={CX - 2} y={mouthY + 2} width={4} height={chinY - mouthY - 2} fill={hairColor} />
+      </G>
+    );
+    case 4: return (
+      <Path d={`M ${CX - headRX + 6} ${H_CY + 16} C ${CX - headRX + 2} ${jawY} ${CX - 10} ${chinY + 4} ${CX} ${chinY + 6} C ${CX + 10} ${chinY + 4} ${CX + headRX - 2} ${jawY} ${CX + headRX - 6} ${H_CY + 16} C ${CX + headRX - 10} ${H_CY + 8} ${CX - headRX + 10} ${H_CY + 8} ${CX - headRX + 6} ${H_CY + 16} Z`} fill={hairColor} opacity={0.88} />
+    );
+    default: return null;
   }
 }
 
-// ─── Body: torso paths ────────────────────────────────────────────────────────
+// ─── Torso paths ──────────────────────────────────────────────────────────────
 
 function torsoPath(geo: BodyGeo, isFem: boolean): string {
   const ls = CX - geo.shHW, rs = CX + geo.shHW;
   const lw = CX - geo.waistHW, rw = CX + geo.waistHW;
   const lh = CX - geo.hipHW, rh = CX + geo.hipHW;
-
   if (isFem) {
     return [
       `M ${ls} ${SH_Y}`,
@@ -383,114 +436,93 @@ function torsoPath(geo: BodyGeo, isFem: boolean): string {
       `C ${lw} ${WAIST_Y + 10} ${lh + 2} ${HIP_Y - 8} ${lh} ${HIP_Y}`,
       `L ${rh} ${HIP_Y}`,
       `C ${rh - 2} ${HIP_Y - 8} ${rw} ${WAIST_Y + 10} ${rw} ${WAIST_Y}`,
-      `C ${rw + 2} ${WAIST_Y - 8} ${rs + 2} ${SH_Y + 16} ${rs} ${SH_Y}`,
-      `Z`,
-    ].join(" ");
-  } else {
-    return [
-      `M ${ls} ${SH_Y}`,
-      `C ${ls - 2} ${WAIST_Y - 10} ${lw - 2} ${WAIST_Y} ${lw} ${WAIST_Y}`,
-      `C ${lw} ${WAIST_Y + 6} ${lh + 2} ${HIP_Y - 4} ${lh} ${HIP_Y}`,
-      `L ${rh} ${HIP_Y}`,
-      `C ${rh - 2} ${HIP_Y - 4} ${rw} ${WAIST_Y + 6} ${rw} ${WAIST_Y}`,
-      `C ${rw + 2} ${WAIST_Y} ${rs + 2} ${WAIST_Y - 10} ${rs} ${SH_Y}`,
-      `Z`,
+      `C ${rw + 2} ${WAIST_Y - 8} ${rs + 2} ${SH_Y + 16} ${rs} ${SH_Y} Z`,
     ].join(" ");
   }
+  return [
+    `M ${ls} ${SH_Y}`,
+    `C ${ls - 4} ${WAIST_Y - 14} ${lw - 4} ${WAIST_Y} ${lw} ${WAIST_Y}`,
+    `C ${lw} ${WAIST_Y + 6} ${lh + 2} ${HIP_Y - 4} ${lh} ${HIP_Y}`,
+    `L ${rh} ${HIP_Y}`,
+    `C ${rh - 2} ${HIP_Y - 4} ${rw} ${WAIST_Y + 6} ${rw} ${WAIST_Y}`,
+    `C ${rw + 4} ${WAIST_Y} ${rs + 4} ${WAIST_Y - 14} ${rs} ${SH_Y} Z`,
+  ].join(" ");
 }
 
 function legPath(geo: BodyGeo, side: "left" | "right"): string {
   const s = side === "left" ? -1 : 1;
   const hx = CX + s * geo.hipHW * 0.52;
-  const tw = geo.thighHW;
-  const cw = geo.calfHW;
+  const tw = geo.thighHW, cw = geo.calfHW;
   return [
     `M ${hx - tw} ${CROTCH_Y}`,
     `C ${hx - tw - 1} ${KNEE_Y - 12} ${hx - cw - 1} ${KNEE_Y} ${hx - cw} ${KNEE_Y}`,
     `C ${hx - cw + 1} ${KNEE_Y + 10} ${hx - cw + 1} ${ANKLE_Y - 4} ${hx - cw + 2} ${ANKLE_Y}`,
     `L ${hx + cw - 2} ${ANKLE_Y}`,
     `C ${hx + cw - 1} ${ANKLE_Y - 4} ${hx + cw - 1} ${KNEE_Y + 10} ${hx + cw} ${KNEE_Y}`,
-    `C ${hx + cw + 1} ${KNEE_Y} ${hx + tw + 1} ${KNEE_Y - 12} ${hx + tw} ${CROTCH_Y}`,
-    `Z`,
+    `C ${hx + cw + 1} ${KNEE_Y} ${hx + tw + 1} ${KNEE_Y - 12} ${hx + tw} ${CROTCH_Y} Z`,
   ].join(" ");
-}
-
-// ─── Outfit collar ────────────────────────────────────────────────────────────
-
-function OutfitCollar({ style, gear }: { style: string; gear: string }) {
-  const dark = darken(gear, 18);
-  switch (style) {
-    case "v":
-      return (
-        <Path
-          d={`M ${CX - 12} ${SH_Y} L ${CX} ${SH_Y + 20} L ${CX + 12} ${SH_Y}`}
-          stroke={dark} strokeWidth={2.5} fill="none" strokeLinecap="round"
-        />
-      );
-    case "wide":
-      return (
-        <Path
-          d={`M ${CX - 18} ${SH_Y} Q ${CX} ${SH_Y + 8} ${CX + 18} ${SH_Y}`}
-          stroke={dark} strokeWidth={3} fill="none" strokeLinecap="round"
-        />
-      );
-    case "crew":
-    default:
-      return (
-        <Path
-          d={`M ${CX - 12} ${SH_Y} Q ${CX} ${SH_Y + 16} ${CX + 12} ${SH_Y} L ${CX + 10} ${SH_Y - 1} Q ${CX} ${SH_Y + 13} ${CX - 10} ${SH_Y - 1} Z`}
-          fill={dark}
-        />
-      );
-  }
 }
 
 // ─── Main SVG figure ──────────────────────────────────────────────────────────
 
 function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
-  // ── Look up presets ──────────────────────────────────────────────────────
-  const head    = HEAD_PRESETS[Math.min(avatar.headPreset ?? 1, HEAD_PRESETS.length - 1)];
-  const bodyP   = BODY_PRESETS[Math.min(avatar.bodyPreset ?? 1, BODY_PRESETS.length - 1)];
-  const eyeP    = EYE_PRESETS[Math.min(avatar.eyePreset ?? 0, EYE_PRESETS.length - 1)];
+  // ── Preset lookups ────────────────────────────────────────────────────────
+  const head    = HEAD_PRESETS[Math.min(avatar.headPreset    ?? 1, HEAD_PRESETS.length    - 1)];
+  const bodyP   = BODY_PRESETS[Math.min(avatar.bodyPreset    ?? 1, BODY_PRESETS.length    - 1)];
+  const eyeP    = EYE_PRESETS[Math.min(avatar.eyePreset      ?? 0, EYE_PRESETS.length     - 1)];
   const browP   = EYEBROW_PRESETS[Math.min(avatar.eyebrowPreset ?? 0, EYEBROW_PRESETS.length - 1)];
-  const noseP   = NOSE_PRESETS[Math.min(avatar.nosePreset ?? 1, NOSE_PRESETS.length - 1)];
-  const mouthP  = MOUTH_PRESETS[Math.min(avatar.mouthPreset ?? 1, MOUTH_PRESETS.length - 1)];
-  const hairP   = HAIR_PRESETS[Math.min(avatar.hairPreset ?? 1, HAIR_PRESETS.length - 1)];
-  const outfitP = OUTFIT_PRESETS[Math.min(avatar.outfitPreset ?? 0, OUTFIT_PRESETS.length - 1)];
+  const noseP   = NOSE_PRESETS[Math.min(avatar.nosePreset    ?? 1, NOSE_PRESETS.length    - 1)];
+  const mouthP  = MOUTH_PRESETS[Math.min(avatar.mouthPreset  ?? 1, MOUTH_PRESETS.length   - 1)];
+  const hairP   = HAIR_PRESETS[Math.min(avatar.hairPreset    ?? 1, HAIR_PRESETS.length    - 1)];
+  const outfitP = OUTFIT_PRESETS[Math.min(avatar.outfitPreset ?? 0, OUTFIT_PRESETS.length  - 1)];
 
   const isFem = avatar.gender === "feminine";
   const geo: BodyGeo = isFem ? bodyP.feminine : bodyP.masculine;
 
-  // ── Head geometry ────────────────────────────────────────────────────────
-  const headRX = head.rx;
-  const headRY = head.ry;
+  // ── Head geometry (per preset) ────────────────────────────────────────────
+  const headRX  = head.rx;
+  const headRY  = head.ry;
   const headTop = H_CY - headRY;
   const headBot = H_CY + headRY;
+  const NECK_TOP = headBot - 6;
+  const NECK_BOT = NECK_TOP + 20;
 
-  // ── Face feature positions ───────────────────────────────────────────────
+  // ── Face feature Y-positions ──────────────────────────────────────────────
   const eyeY   = H_CY + 4;
   const noseY  = eyeY + 14;
   const mouthY = noseY + 10;
   const browY  = eyeY - BROW_GAP;
+  const browW  = eyeP.rx * browP.widthRatio;
 
-  // ── Colours ──────────────────────────────────────────────────────────────
+  // ── Colours ───────────────────────────────────────────────────────────────
   const skin     = avatar.skinTone;
   const skinDark = darken(skin, 14);
   const gear     = avatar.gearColor;
   const gearDark = darken(gear, 28);
-  const pant     = gearDark;
-  const shoe     = "#1c1c1c";
-  const shoeMid  = "#333";
 
-  const eyeRX  = eyeP.rx;
-  const eyeRY  = eyeP.ry;
-  const browW  = eyeRX * browP.widthRatio;
-  const bustY  = SH_Y + 20;
+  // ── Shorts/bottom geometry ────────────────────────────────────────────────
+  const shortsLengthMap: Record<string, number> = {
+    "briefs":       14,
+    "short-shorts": 28,
+    "shorts":       46,
+    "long-shorts":  62,
+  };
+  const shortsLen = shortsLengthMap[outfitP.bottom] ?? 46;
+
+  const shortsColorMap: Record<string, string> = {
+    "gear":  gear,
+    "dark":  gearDark,
+    "black": "#1C1C1C",
+    "skin":  skin,
+  };
+  const shortsColor = shortsColorMap[outfitP.pantsColor] ?? gearDark;
+
+  // ── Eye shape ─────────────────────────────────────────────────────────────
+  const eyeRX = eyeP.rx;
+  const eyeRY = eyeP.ry;
 
   const facialHair = avatar.facialHair ?? 0;
-
-  const NECK_TOP = headBot - 6;
-  const NECK_BOT = NECK_TOP + 20;
+  const bgPreset   = avatar.background ?? 0;
 
   return (
     <Svg width={VB_W} height={VB_H} viewBox={`0 0 ${VB_W} ${VB_H}`}>
@@ -500,66 +532,115 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
           <Stop offset="100%" stopColor={skin} />
         </RadialGradient>
         <RadialGradient id="gearGrad" cx="50%" cy="25%" r="75%">
-          <Stop offset="0%" stopColor={lighten(gear, 12)} />
+          <Stop offset="0%" stopColor={lighten(gear, 14)} />
           <Stop offset="100%" stopColor={gear} />
         </RadialGradient>
       </Defs>
 
+      {/* ── Stage background ── */}
+      <StageBackground preset={bgPreset} />
+
       {/* ── Back hair (behind everything) ── */}
       {hairP.hasBack && (
-        <HairBack
-          preset={avatar.hairPreset}
-          color={avatar.hairColor}
-          headRX={headRX} headRY={headRY}
-          headTop={headTop} headBot={headBot}
-        />
+        <HairBack preset={avatar.hairPreset} color={avatar.hairColor}
+          headRX={headRX} headRY={headRY} headTop={headTop} headBot={headBot} />
       )}
 
-      {/* ── Legs ── */}
-      <Path d={legPath(geo, "left")}  fill={pant} />
-      <Path d={legPath(geo, "right")} fill={pant} />
-      <Circle cx={CX - geo.hipHW * 0.52} cy={KNEE_Y} r={geo.calfHW + 1.5} fill={darken(pant, 12)} />
-      <Circle cx={CX + geo.hipHW * 0.52} cy={KNEE_Y} r={geo.calfHW + 1.5} fill={darken(pant, 12)} />
+      {/* ── Legs (skin tone — shorts overlay drawn later) ── */}
+      <Path d={legPath(geo, "left")}  fill={skin} />
+      <Path d={legPath(geo, "right")} fill={skin} />
+
+      {/* Knee definition */}
+      <Ellipse cx={CX - geo.hipHW * 0.52} cy={KNEE_Y} rx={geo.calfHW + 2} ry={geo.calfHW + 1.5} fill={darken(skin, 10)} />
+      <Ellipse cx={CX + geo.hipHW * 0.52} cy={KNEE_Y} rx={geo.calfHW + 2} ry={geo.calfHW + 1.5} fill={darken(skin, 10)} />
 
       {/* ── Shoes ── */}
       {(["left", "right"] as const).map((side) => {
-        const s = side === "left" ? -1 : 1;
+        const s  = side === "left" ? -1 : 1;
         const ax = CX + s * geo.hipHW * 0.52;
         const sw = geo.calfHW * 1.8 + 4;
         const sx = side === "left" ? ax - sw * 0.65 : ax - sw * 0.35;
         return (
           <G key={side}>
-            <Rect x={sx} y={ANKLE_Y + 1} width={sw} height={FOOT_Y - ANKLE_Y + 4} rx={5} fill={shoe} />
-            <Rect x={sx} y={FOOT_Y + 3}  width={sw} height={3}                     rx={1.5} fill={shoeMid} />
+            <Rect x={sx} y={ANKLE_Y + 1} width={sw} height={FOOT_Y - ANKLE_Y + 4} rx={5} fill="#1C1C1C" />
+            <Rect x={sx} y={FOOT_Y + 3}  width={sw} height={3}                     rx={1.5} fill="#333" />
           </G>
         );
       })}
 
+      {/* ── Shorts overlay (drawn over legs) ── */}
+      <Path
+        d={[
+          `M ${CX - geo.hipHW - 3} ${CROTCH_Y - 2}`,
+          `L ${CX - geo.hipHW - 3} ${CROTCH_Y + shortsLen}`,
+          `Q ${CX - geo.hipHW * 0.52} ${CROTCH_Y + shortsLen + 4} ${CX - geo.hipHW * 0.52} ${CROTCH_Y + shortsLen + 4}`,
+          `Q ${CX} ${CROTCH_Y + shortsLen + 6} ${CX + geo.hipHW * 0.52} ${CROTCH_Y + shortsLen + 4}`,
+          `Q ${CX + geo.hipHW + 3} ${CROTCH_Y + shortsLen + 4} ${CX + geo.hipHW + 3} ${CROTCH_Y + shortsLen}`,
+          `L ${CX + geo.hipHW + 3} ${CROTCH_Y - 2} Z`,
+        ].join(" ")}
+        fill={shortsColor}
+      />
+      {/* Shorts inseam line */}
+      <Line x1={CX} y1={CROTCH_Y - 2} x2={CX} y2={CROTCH_Y + shortsLen - 6} stroke={darken(shortsColor, 16)} strokeWidth={1.5} opacity={0.6} />
+
       {/* ── Arms ── */}
       {(["left", "right"] as const).map((side) => {
-        const s = side === "left" ? -1 : 1;
+        const s  = side === "left" ? -1 : 1;
         const ax = CX + s * geo.shHW;
         const aw = geo.upperArmW;
         const fw = geo.foreArmW;
-        const elbY  = SH_Y + 36;
-        const handY = elbY + 34;
+
+        // Sleeve style determines upper arm colour
+        const sleeveColor = outfitP.sleeve === "none" ? skin : gear;
+        const capEndY     = outfitP.sleeve === "cap" ? SH_Y + 18 : ELB_Y;
+        const capSkinFrom = outfitP.sleeve === "cap" ? SH_Y + 18 : outfitP.sleeve === "none" ? SH_Y + 4 : ELB_Y;
+
         return (
           <G key={side}>
+            {/* Sleeve portion (jersey color for "short"/"cap"; skin for "none") */}
             <Path
-              d={[`M ${ax + s * 2} ${SH_Y + 4}`,`C ${ax + s * (aw + 2)} ${SH_Y + 8} ${ax + s * (aw + 4)} ${elbY - 10} ${ax + s * aw} ${elbY}`,`L ${ax - s * 2} ${elbY}`,`C ${ax - s * 2} ${elbY - 10} ${ax - s * 2} ${SH_Y + 10} ${ax - s * 2} ${SH_Y + 4}`,`Z`].join(" ")}
-              fill={gear}
+              d={[
+                `M ${ax + s * 2} ${SH_Y + 4}`,
+                `C ${ax + s * (aw + 2)} ${SH_Y + 8} ${ax + s * (aw + 4)} ${capEndY - 10} ${ax + s * aw} ${capEndY}`,
+                `L ${ax - s * 2} ${capEndY}`,
+                `C ${ax - s * 2} ${capEndY - 10} ${ax - s * 2} ${SH_Y + 10} ${ax - s * 2} ${SH_Y + 4} Z`,
+              ].join(" ")}
+              fill={sleeveColor}
             />
-            {outfitP.hasStripes && (
+
+            {/* Remaining upper arm in skin (for cap sleeves) */}
+            {outfitP.sleeve === "cap" && (
               <Path
-                d={`M ${ax + s * (aw * 0.4)} ${SH_Y + 6} L ${ax + s * (aw * 0.4)} ${elbY - 6}`}
-                stroke="rgba(255,255,255,0.18)" strokeWidth={2.5}
+                d={[
+                  `M ${ax + s * aw} ${SH_Y + 18}`,
+                  `C ${ax + s * (aw + 2)} ${SH_Y + 28} ${ax + s * (aw + 2)} ${ELB_Y - 10} ${ax + s * aw} ${ELB_Y}`,
+                  `L ${ax - s * 2} ${ELB_Y}`,
+                  `C ${ax - s * 2} ${ELB_Y - 10} ${ax - s * 2} ${SH_Y + 24} ${ax - s * 2} ${SH_Y + 18} Z`,
+                ].join(" ")}
+                fill={skin}
               />
             )}
+
+            {/* Forearm (skin) */}
             <Path
-              d={[`M ${ax + s * (aw - 1)} ${elbY}`,`C ${ax + s * fw} ${elbY + 10} ${ax + s * fw} ${handY - 6} ${ax + s * (fw - 2)} ${handY}`,`L ${ax - s * 2} ${handY}`,`C ${ax - s * 3} ${handY - 6} ${ax - s * 3} ${elbY + 10} ${ax - s * 2} ${elbY}`,`Z`].join(" ")}
+              d={[
+                `M ${ax + s * (aw - 1)} ${ELB_Y}`,
+                `C ${ax + s * fw} ${ELB_Y + 10} ${ax + s * fw} ${HAND_Y - 6} ${ax + s * (fw - 2)} ${HAND_Y}`,
+                `L ${ax - s * 2} ${HAND_Y}`,
+                `C ${ax - s * 3} ${HAND_Y - 6} ${ax - s * 3} ${ELB_Y + 10} ${ax - s * 2} ${ELB_Y} Z`,
+              ].join(" ")}
               fill={skin}
             />
-            <Ellipse cx={ax + s * (fw * 0.5 - 1)} cy={handY + 3} rx={fw * 0.7} ry={4} fill={skin} />
+            {/* Hand */}
+            <Ellipse cx={ax + s * (fw * 0.5 - 1)} cy={HAND_Y + 3} rx={fw * 0.7} ry={4} fill={skin} />
+
+            {/* Sleeve stripe detail */}
+            {outfitP.hasStripes && outfitP.sleeve !== "none" && (
+              <Path
+                d={`M ${ax + s * (aw * 0.5)} ${SH_Y + 6} L ${ax + s * (aw * 0.5)} ${capEndY - 8}`}
+                stroke="rgba(255,255,255,0.2)" strokeWidth={2.5}
+              />
+            )}
           </G>
         );
       })}
@@ -567,53 +648,63 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
       {/* ── Torso ── */}
       <Path d={torsoPath(geo, isFem)} fill="url(#gearGrad)" />
 
-      {/* Jersey center stripe */}
-      <Path
-        d={`M ${CX - 5} ${SH_Y} L ${CX - 5} ${HIP_Y} L ${CX + 5} ${HIP_Y} L ${CX + 5} ${SH_Y} Z`}
-        fill="rgba(255,255,255,0.10)"
-      />
+      {/* Sleeveless armhole cutout (visual only — skin shows through on sides) */}
+      {outfitP.sleeve === "none" && (
+        <G>
+          <Path d={`M ${CX - geo.shHW - 2} ${SH_Y + 2} C ${CX - geo.shHW + 8} ${SH_Y + 2} ${CX - geo.waistHW - 2} ${SH_Y + 24} ${CX - geo.waistHW} ${WAIST_Y}`} stroke={lighten(gear, 10)} strokeWidth={2} fill="none" opacity={0.5} />
+          <Path d={`M ${CX + geo.shHW + 2} ${SH_Y + 2} C ${CX + geo.shHW - 8} ${SH_Y + 2} ${CX + geo.waistHW + 2} ${SH_Y + 24} ${CX + geo.waistHW} ${WAIST_Y}`} stroke={lighten(gear, 10)} strokeWidth={2} fill="none" opacity={0.5} />
+        </G>
+      )}
 
-      {/* Jersey number */}
+      {/* Center stripe / chest detail */}
+      <Path d={`M ${CX - 5} ${SH_Y} L ${CX - 5} ${HIP_Y} L ${CX + 5} ${HIP_Y} L ${CX + 5} ${SH_Y} Z`} fill="rgba(255,255,255,0.09)" />
+
+      {/* Jersey number box */}
       {outfitP.hasNumber && (
         <G>
-          <Rect x={CX - 9} y={WAIST_Y - 22} width={18} height={14} rx={2} fill="rgba(255,255,255,0.15)" />
+          <Rect x={CX - 10} y={WAIST_Y - 24} width={20} height={16} rx={2} fill="rgba(255,255,255,0.18)" />
+          <Line x1={CX - 3} y1={WAIST_Y - 22} x2={CX - 3} y2={WAIST_Y - 10} stroke="rgba(255,255,255,0.4)" strokeWidth={2} />
+          <Line x1={CX + 3} y1={WAIST_Y - 22} x2={CX + 3} y2={WAIST_Y - 10} stroke="rgba(255,255,255,0.4)" strokeWidth={2} />
         </G>
       )}
 
       {/* Side stripes on torso */}
       {outfitP.hasStripes && (
         <G>
-          <Path d={`M ${CX - geo.shHW + 8} ${SH_Y + 4} L ${CX - geo.waistHW + 4} ${WAIST_Y}`} stroke="rgba(255,255,255,0.18)" strokeWidth={3} />
-          <Path d={`M ${CX + geo.shHW - 8} ${SH_Y + 4} L ${CX + geo.waistHW - 4} ${WAIST_Y}`} stroke="rgba(255,255,255,0.18)" strokeWidth={3} />
+          <Path d={`M ${CX - geo.shHW + 8} ${SH_Y + 4} L ${CX - geo.waistHW + 4} ${WAIST_Y}`} stroke="rgba(255,255,255,0.2)" strokeWidth={3} />
+          <Path d={`M ${CX + geo.shHW - 8} ${SH_Y + 4} L ${CX + geo.waistHW - 4} ${WAIST_Y}`} stroke="rgba(255,255,255,0.2)" strokeWidth={3} />
         </G>
       )}
 
-      {/* Collar */}
-      <OutfitCollar style={outfitP.collar} gear={gear} />
+      {/* ── Collar ── */}
+      {outfitP.collar === "v" && (
+        <Path d={`M ${CX - 12} ${SH_Y} L ${CX} ${SH_Y + 20} L ${CX + 12} ${SH_Y}`} stroke={darken(gear, 18)} strokeWidth={2.5} fill="none" strokeLinecap="round" />
+      )}
+      {outfitP.collar === "wide" && (
+        <Path d={`M ${CX - 20} ${SH_Y} Q ${CX} ${SH_Y + 10} ${CX + 20} ${SH_Y}`} stroke={darken(gear, 18)} strokeWidth={3.5} fill="none" strokeLinecap="round" />
+      )}
+      {outfitP.collar === "crew" && (
+        <Path d={`M ${CX - 12} ${SH_Y} Q ${CX} ${SH_Y + 16} ${CX + 12} ${SH_Y} L ${CX + 10} ${SH_Y - 1} Q ${CX} ${SH_Y + 13} ${CX - 10} ${SH_Y - 1} Z`} fill={darken(gear, 18)} />
+      )}
 
       {/* Shoulder seams */}
-      <Path d={`M ${CX - geo.shHW} ${SH_Y} L ${CX - geo.shHW + 6} ${SH_Y + 20}`} stroke="rgba(255,255,255,0.14)" strokeWidth={1.5} />
-      <Path d={`M ${CX + geo.shHW} ${SH_Y} L ${CX + geo.shHW - 6} ${SH_Y + 20}`} stroke="rgba(255,255,255,0.14)" strokeWidth={1.5} />
+      <Path d={`M ${CX - geo.shHW} ${SH_Y} L ${CX - geo.shHW + 6} ${SH_Y + 18}`} stroke="rgba(255,255,255,0.14)" strokeWidth={1.5} />
+      <Path d={`M ${CX + geo.shHW} ${SH_Y} L ${CX + geo.shHW - 6} ${SH_Y + 18}`} stroke="rgba(255,255,255,0.14)" strokeWidth={1.5} />
 
-      {/* Feminine bust shading */}
+      {/* Feminine bust shaping */}
       {isFem && (
         <G>
-          <Path d={`M ${CX - 4} ${bustY} C ${CX - 14} ${bustY + 4} ${CX - 16} ${bustY + 14} ${CX - 8} ${bustY + 16} C ${CX - 2} ${bustY + 18} ${CX} ${bustY + 12} ${CX} ${bustY + 10}`} fill={gearDark} opacity={0.45} />
-          <Path d={`M ${CX + 4} ${bustY} C ${CX + 14} ${bustY + 4} ${CX + 16} ${bustY + 14} ${CX + 8} ${bustY + 16} C ${CX + 2} ${bustY + 18} ${CX} ${bustY + 12} ${CX} ${bustY + 10}`} fill={gearDark} opacity={0.45} />
+          <Path d={`M ${CX - 4} ${SH_Y + 20} C ${CX - 14} ${SH_Y + 24} ${CX - 16} ${SH_Y + 34} ${CX - 8} ${SH_Y + 36} C ${CX - 2} ${SH_Y + 38} ${CX} ${SH_Y + 32} ${CX} ${SH_Y + 30}`} fill={gearDark} opacity={0.45} />
+          <Path d={`M ${CX + 4} ${SH_Y + 20} C ${CX + 14} ${SH_Y + 24} ${CX + 16} ${SH_Y + 34} ${CX + 8} ${SH_Y + 36} C ${CX + 2} ${SH_Y + 38} ${CX} ${SH_Y + 32} ${CX} ${SH_Y + 30}`} fill={gearDark} opacity={0.45} />
         </G>
       )}
 
       {/* ── Neck ── */}
-      <Path
-        d={`M ${CX - NECK_HW} ${NECK_TOP + 4} L ${CX - NECK_HW - 1} ${NECK_BOT} Q ${CX} ${NECK_BOT + 3} ${CX + NECK_HW + 1} ${NECK_BOT} L ${CX + NECK_HW} ${NECK_TOP + 4} Z`}
-        fill={skin}
-      />
+      <Path d={`M ${CX - NECK_HW} ${NECK_TOP + 4} L ${CX - NECK_HW - 1} ${NECK_BOT} Q ${CX} ${NECK_BOT + 3} ${CX + NECK_HW + 1} ${NECK_BOT} L ${CX + NECK_HW} ${NECK_TOP + 4} Z`} fill={skin} />
 
-      {/* ── Head ellipse (from HeadPreset) ── */}
+      {/* ── Head ── */}
       <Ellipse cx={CX} cy={H_CY} rx={headRX} ry={headRY} fill="url(#skinGrad)" />
-      {/* Jaw shadow */}
-      <Ellipse cx={CX} cy={headBot - 10} rx={headRX - 8} ry={8} fill={skinDark} opacity={0.16} />
-      {/* Chin shape (per preset chinOffset) */}
+      <Ellipse cx={CX} cy={headBot - 10} rx={headRX - 8} ry={8} fill={skinDark} opacity={0.15} />
       {head.chinOffset > 0 && (
         <Ellipse cx={CX} cy={headBot - 2} rx={headRX - head.chinOffset * 4} ry={head.chinOffset + 2} fill={skin} opacity={0.5} />
       )}
@@ -622,17 +713,11 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
       <Ellipse cx={CX - headRX - 1} cy={H_CY + 6} rx={5} ry={7} fill={skin} stroke={skinDark} strokeWidth={0.6} />
       <Ellipse cx={CX + headRX + 1} cy={H_CY + 6} rx={5} ry={7} fill={skin} stroke={skinDark} strokeWidth={0.6} />
 
-      {/* ── Eyebrows (from EyebrowPreset) ── */}
-      <Path
-        d={`M ${CX - EYE_SEP - browW + 2} ${browY} Q ${CX - EYE_SEP} ${browY + browP.arch} ${CX - EYE_SEP + browW - 2} ${browY}`}
-        stroke={avatar.hairColor} strokeWidth={browP.thickness} fill="none" strokeLinecap="round"
-      />
-      <Path
-        d={`M ${CX + EYE_SEP - browW + 2} ${browY} Q ${CX + EYE_SEP} ${browY + browP.arch} ${CX + EYE_SEP + browW - 2} ${browY}`}
-        stroke={avatar.hairColor} strokeWidth={browP.thickness} fill="none" strokeLinecap="round"
-      />
+      {/* ── Eyebrows ── */}
+      <Path d={`M ${CX - EYE_SEP - browW + 2} ${browY} Q ${CX - EYE_SEP} ${browY + browP.arch} ${CX - EYE_SEP + browW - 2} ${browY}`} stroke={avatar.hairColor} strokeWidth={browP.thickness} fill="none" strokeLinecap="round" />
+      <Path d={`M ${CX + EYE_SEP - browW + 2} ${browY} Q ${CX + EYE_SEP} ${browY + browP.arch} ${CX + EYE_SEP + browW - 2} ${browY}`} stroke={avatar.hairColor} strokeWidth={browP.thickness} fill="none" strokeLinecap="round" />
 
-      {/* ── Eyes (from EyePreset) ── */}
+      {/* ── Eyes ── */}
       <Ellipse cx={CX - EYE_SEP} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="white" />
       <Ellipse cx={CX + EYE_SEP} cy={eyeY} rx={eyeRX} ry={eyeRY} fill="white" />
       <Circle  cx={CX - EYE_SEP} cy={eyeY} r={eyeRY * 0.74} fill={avatar.eyeColor} />
@@ -652,7 +737,7 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
         </G>
       ))}
 
-      {/* Cheek blush (feminine) */}
+      {/* Cheek blush */}
       {isFem && (
         <G>
           <Ellipse cx={CX - EYE_SEP - 5} cy={eyeY + 10} rx={7} ry={4.5} fill="rgba(255,100,100,0.13)" />
@@ -660,7 +745,7 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
         </G>
       )}
 
-      {/* ── Nose (from NosePreset) ── */}
+      {/* ── Nose ── */}
       <Path
         d={`M ${CX - noseP.width} ${noseY - noseP.height} C ${CX - noseP.width - 2} ${noseY} ${CX - noseP.width - 1} ${noseY + 2} ${CX} ${noseY + 2} C ${CX + noseP.width + 1} ${noseY + 2} ${CX + noseP.width + 2} ${noseY} ${CX + noseP.width} ${noseY - noseP.height}`}
         stroke={skinDark} strokeWidth={1.2} fill="none" strokeLinecap="round"
@@ -668,7 +753,7 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
       <Circle cx={CX - noseP.width} cy={noseY + 1} r={1.1} fill={skinDark} opacity={0.45} />
       <Circle cx={CX + noseP.width} cy={noseY + 1} r={1.1} fill={skinDark} opacity={0.45} />
 
-      {/* ── Mouth (from MouthPreset) ── */}
+      {/* ── Mouth ── */}
       {isFem ? (
         <G>
           <Path d={`M ${CX - mouthP.width} ${mouthY} Q ${CX} ${mouthY + mouthP.curve} ${CX + mouthP.width} ${mouthY}`} stroke={skinDark} strokeWidth={1.4} fill="none" strokeLinecap="round" />
@@ -678,26 +763,19 @@ function HumanSvgAvatar({ avatar }: { avatar: Avatar }) {
         <Path d={`M ${CX - mouthP.width} ${mouthY} Q ${CX} ${mouthY + mouthP.curve} ${CX + mouthP.width} ${mouthY}`} stroke={skinDark} strokeWidth={1.6} fill="none" strokeLinecap="round" />
       )}
 
-      {/* ── Facial hair (masculine) ── */}
+      {/* ── Facial hair ── */}
       {!isFem && facialHair > 0 && (
-        <FacialHair
-          style={facialHair}
-          hairColor={avatar.hairColor}
-          mouthY={mouthY}
-          headBot={headBot}
-          headRX={headRX}
-        />
+        <FacialHair style={facialHair} hairColor={avatar.hairColor} mouthY={mouthY} headBot={headBot} headRX={headRX} />
       )}
 
-      {/* ── Front hair (over head) ── */}
+      {/* ── Front hair ── */}
       {hairP.hasFront && (
-        <HairFront
-          preset={avatar.hairPreset}
-          color={avatar.hairColor}
-          headRX={headRX} headRY={headRY}
-          headTop={headTop} headBot={headBot}
-        />
+        <HairFront preset={avatar.hairPreset} color={avatar.hairColor}
+          headRX={headRX} headRY={headRY} headTop={headTop} headBot={headBot} />
       )}
+
+      {/* ── Sport equipment (goggles on head; other items at hand) ── */}
+      <Equipment type={outfitP.equipment} geo={geo} skin={skin} />
     </Svg>
   );
 }
@@ -717,7 +795,7 @@ export function AvatarDisplay({
   style,
   animated: doAnimate = true,
 }: AvatarDisplayProps) {
-  const colors = useColors();
+  const colors    = useColors();
   const bounceAnim = useRef(new Animated.Value(0)).current;
   const glowAnim   = useRef(new Animated.Value(0)).current;
 
@@ -735,7 +813,6 @@ export function AvatarDisplay({
       ])
     );
     bounce.start();
-
     let glow: Animated.CompositeAnimation | null = null;
     if (avatar.state === "peak") {
       glow = Animated.loop(

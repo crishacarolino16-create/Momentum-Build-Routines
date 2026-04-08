@@ -48,19 +48,22 @@ export interface BodyPreset {
 
 export const BODY_PRESETS: BodyPreset[] = [
   {
+    // Lean: very narrow, long limbs — differences obvious at a glance
     id: 0, name: "Lean",
-    masculine: { shHW: 34, waistHW: 19, hipHW: 23, thighHW: 9,  calfHW: 7,  upperArmW: 10, foreArmW: 8  },
-    feminine:  { shHW: 28, waistHW: 16, hipHW: 30, thighHW: 10, calfHW: 7,  upperArmW: 8,  foreArmW: 7  },
+    masculine: { shHW: 26, waistHW: 16, hipHW: 21, thighHW: 8,  calfHW: 6,  upperArmW: 8,  foreArmW: 6  },
+    feminine:  { shHW: 22, waistHW: 13, hipHW: 26, thighHW: 9,  calfHW: 6,  upperArmW: 7,  foreArmW: 5  },
   },
   {
+    // Athletic: wide shoulders + dramatically narrow waist = strong V-taper
     id: 1, name: "Athletic",
-    masculine: { shHW: 44, waistHW: 26, hipHW: 29, thighHW: 13, calfHW: 9,  upperArmW: 14, foreArmW: 11 },
-    feminine:  { shHW: 34, waistHW: 19, hipHW: 36, thighHW: 14, calfHW: 9,  upperArmW: 10, foreArmW: 8  },
+    masculine: { shHW: 50, waistHW: 20, hipHW: 28, thighHW: 14, calfHW: 10, upperArmW: 18, foreArmW: 13 },
+    feminine:  { shHW: 38, waistHW: 16, hipHW: 40, thighHW: 15, calfHW: 10, upperArmW: 12, foreArmW: 9  },
   },
   {
+    // Stocky: wide everywhere — barrel-chested, thick limbs
     id: 2, name: "Stocky",
-    masculine: { shHW: 55, waistHW: 37, hipHW: 39, thighHW: 17, calfHW: 12, upperArmW: 19, foreArmW: 14 },
-    feminine:  { shHW: 42, waistHW: 28, hipHW: 44, thighHW: 18, calfHW: 12, upperArmW: 14, foreArmW: 11 },
+    masculine: { shHW: 62, waistHW: 50, hipHW: 48, thighHW: 21, calfHW: 15, upperArmW: 26, foreArmW: 19 },
+    feminine:  { shHW: 50, waistHW: 38, hipHW: 54, thighHW: 22, calfHW: 15, upperArmW: 18, foreArmW: 13 },
   },
 ];
 
@@ -167,26 +170,59 @@ export const FACIAL_HAIR_PRESETS = [
 ];
 
 // ─── Outfit Presets ───────────────────────────────────────────────────────────
-// Sport archetype-based outfit bundles. collarStyle drives jersey neckline.
+// Sport archetype-based outfit bundles.
+// shortsLength: px from CROTCH_Y to shorts hem (0 = no shorts overlay)
+// sleeveStyle: "none"=sleeveless tank, "cap"=small cap, "short"=normal, "long"
+// bottomType: "briefs"|"short-shorts"|"shorts"|"long-shorts"
+// equipment: what the figure holds in the right hand
 
-export type CollarStyle = "v" | "crew" | "tank" | "wide";
+export type CollarStyle    = "v" | "crew" | "tank" | "wide";
+export type SleeveStyle    = "none" | "cap" | "short";
+export type BottomType     = "briefs" | "short-shorts" | "shorts" | "long-shorts";
+export type EquipmentType  = "none" | "bottle" | "dumbbell" | "basketball" | "goggles";
 
 export interface OutfitPreset {
   id: number;
   name: string;
   archetype: string;
   collar: CollarStyle;
+  sleeve: SleeveStyle;
+  bottom: BottomType;
   hasStripes: boolean;
   hasNumber: boolean;
+  equipment: EquipmentType;
+  pantsColor: "gear" | "dark" | "black" | "skin";  // color of the shorts/pants fill
 }
 
 export const OUTFIT_PRESETS: OutfitPreset[] = [
-  { id: 0, name: "Runner Vest",   archetype: "runner",  collar: "v",    hasStripes: true,  hasNumber: false },
-  { id: 1, name: "Lifter Tank",   archetype: "lifter",  collar: "wide", hasStripes: false, hasNumber: false },
-  { id: 2, name: "Court Jersey",  archetype: "court",   collar: "crew", hasStripes: false, hasNumber: true  },
-  { id: 3, name: "Field Jersey",  archetype: "field",   collar: "v",    hasStripes: true,  hasNumber: true  },
-  { id: 4, name: "CrossFit Top",  archetype: "hybrid",  collar: "crew", hasStripes: false, hasNumber: false },
-  { id: 5, name: "Swim Top",      archetype: "swimmer", collar: "wide", hasStripes: true,  hasNumber: false },
+  // 0 — Runner: sleeveless vest + short shorts + water bottle
+  { id: 0, name: "Runner Vest",  archetype: "runner",  collar: "v",    sleeve: "none",  bottom: "short-shorts", hasStripes: true,  hasNumber: false, equipment: "bottle",     pantsColor: "dark"  },
+  // 1 — Lifter: wide-neck tank + short shorts + dumbbell
+  { id: 1, name: "Lifter Tank",  archetype: "lifter",  collar: "wide", sleeve: "none",  bottom: "short-shorts", hasStripes: false, hasNumber: false, equipment: "dumbbell",   pantsColor: "black" },
+  // 2 — Court: crew jersey with number + long shorts + basketball
+  { id: 2, name: "Court Jersey", archetype: "court",   collar: "crew", sleeve: "short", bottom: "long-shorts",  hasStripes: false, hasNumber: true,  equipment: "basketball", pantsColor: "dark"  },
+  // 3 — Field: V-neck jersey + shorts + nothing
+  { id: 3, name: "Field Jersey", archetype: "field",   collar: "v",    sleeve: "short", bottom: "shorts",       hasStripes: true,  hasNumber: true,  equipment: "none",       pantsColor: "dark"  },
+  // 4 — CrossFit: crew compression + shorts
+  { id: 4, name: "CrossFit Top", archetype: "hybrid",  collar: "crew", sleeve: "cap",   bottom: "shorts",       hasStripes: false, hasNumber: false, equipment: "none",       pantsColor: "gear"  },
+  // 5 — Swimmer: wide-neck suit + briefs + goggles on head
+  { id: 5, name: "Swim Top",     archetype: "swimmer", collar: "wide", sleeve: "none",  bottom: "briefs",       hasStripes: true,  hasNumber: false, equipment: "goggles",    pantsColor: "dark"  },
+];
+
+// ─── Background Presets ───────────────────────────────────────────────────────
+// Stage backgrounds rendered behind the avatar.
+
+export interface BackgroundPreset {
+  id: number;
+  name: string;
+}
+
+export const BACKGROUND_PRESETS: BackgroundPreset[] = [
+  { id: 0, name: "None"          },
+  { id: 1, name: "Gym"           },
+  { id: 2, name: "Track"         },
+  { id: 3, name: "Court"         },
+  { id: 4, name: "Ice Rink"      },
 ];
 
 // ─── Color Palettes ───────────────────────────────────────────────────────────
@@ -229,6 +265,7 @@ export const DEFAULT_AVATAR_CONFIG = {
   mouthPreset: 1,
   facialHair: 0,
   outfitPreset: 0,
+  background: 0,
   skinTone: "#C68642",
   eyeColor: "#4A7AB5",
   hairColor: "#2C1810",

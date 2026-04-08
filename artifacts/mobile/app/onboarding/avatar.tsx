@@ -23,6 +23,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AvatarDisplay, EYE_COLORS_LIST, GEAR_COLORS_LIST, HAIR_COLORS_LIST, SKIN_TONES_LIST } from "@/components/AvatarDisplay";
 import { useApp } from "@/context/AppContext";
 import {
+  BACKGROUND_PRESETS,
   BODY_PRESETS,
   DEFAULT_AVATAR_CONFIG,
   EYE_PRESETS,
@@ -40,14 +41,15 @@ import {
 } from "@/data/avatarConfig";
 import { useColors } from "@/hooks/useColors";
 
-type TabKey = "body" | "head" | "face" | "hair" | "gear";
+type TabKey = "body" | "head" | "face" | "hair" | "gear" | "background";
 
 const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: "body", label: "Body",  icon: "body"      },
   { key: "head", label: "Head",  icon: "ellipse"   },
   { key: "face", label: "Face",  icon: "happy"     },
   { key: "hair", label: "Hair",  icon: "cut"       },
-  { key: "gear", label: "Gear",  icon: "shirt"     },
+  { key: "gear",       label: "Gear",  icon: "shirt"          },
+  { key: "background", label: "Bg",    icon: "image-outline"  },
 ];
 
 // ─── Shared UI components ─────────────────────────────────────────────────────
@@ -204,6 +206,7 @@ export default function AvatarBuilderScreen() {
       mouthPreset:  Math.floor(Math.random() * MOUTH_PRESETS.length),
       facialHair:   isMasc ? Math.floor(Math.random() * FACIAL_HAIR_PRESETS.length) : 0,
       outfitPreset: Math.floor(Math.random() * OUTFIT_PRESETS.length),
+      background:   Math.floor(Math.random() * BACKGROUND_PRESETS.length),
       skinTone:  SKIN_LIST[Math.floor(Math.random() * SKIN_LIST.length)],
       eyeColor:  EYE_LIST[Math.floor(Math.random() * EYE_LIST.length)],
       hairColor: HAIR_LIST[Math.floor(Math.random() * HAIR_LIST.length)],
@@ -343,6 +346,19 @@ export default function AvatarBuilderScreen() {
                 />
               ))}
             </View>
+          </View>
+        );
+
+      // ── Background ──────────────────────────────────────────────────────────
+      case "background":
+        return (
+          <View style={styles.tabContent}>
+            <PresetRow
+              label="Stage Background"
+              items={BACKGROUND_PRESETS.map((p) => ({ id: p.id, name: p.name }))}
+              selected={cur.background ?? 0}
+              onSelect={(id) => { updateAvatarField("background", id); Haptics.selectionAsync(); }}
+            />
           </View>
         );
     }

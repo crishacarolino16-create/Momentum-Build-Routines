@@ -43,6 +43,7 @@ export interface Avatar {
   mouthPreset: number;   // 0-2
   facialHair: number;    // 0-4 (0 = none; masculine only)
   outfitPreset: number;  // 0-5
+  background: number;    // 0-4 (stage background preset)
 
   // Colors (selected from palette lists in avatarConfig.ts)
   skinTone: string;
@@ -146,6 +147,7 @@ const defaultAvatar: Avatar = {
   mouthPreset: 1,
   facialHair: 0,
   outfitPreset: 0,
+  background: 0,
   skinTone: "#C68642",
   eyeColor: "#4A7AB5",
   hairColor: "#2C1810",

@@ -1,0 +1,146 @@
+Update my existing React (Vite) “Momentum Avatar Builder” app with the following fixes and improvements. Do NOT rebuild from scratch — modify and improve the current implementation.
+
+🎯 CORE GOAL
+Make the avatar look like a clear, athletic, sport-specific character with strong visual differences between options.
+
+🧍 AVATAR FIXES (HIGH PRIORITY)
+1. ✅ FIX HAIR POSITIONING
+Hair must be perfectly anchored to the head
+Use a parent container structure:
+Head div (relative position)
+Hair div (absolute position inside head)
+Hair should sit ON TOP of the head, not floating or offset
+
+2. ✅ STRONG ATHLETIC BODY BUILD (NOT SUBTLE)
+Update body styling so differences are CLEAR:
+Athletic build must include:
+Wider shoulders
+Defined chest (slightly larger upper torso)
+Narrower waist
+Slight V-shape torso
+Use CSS like:
+transform scaleX for shoulders
+different width values for torso vs waist
+NOT just small size differences
+Make:
+Lean = slim
+Athletic = V-shape (MOST IMPORTANT)
+Stocky = wider torso, less taper
+👉 Differences must be obvious at first glance
+
+3. ✅ MAKE OUTFITS VISUALLY DISTINCT
+Current issue: outfits look the same → FIX THIS
+Each outfit MUST have:
+Different colors
+Different shapes
+Visible elements
+Examples:
+Runner:
+Tank top (sleeveless)
+Shorts
+Bright athletic colors
+Basketball:
+Jersey (longer top)
+Shorts below knee
+Number or stripe
+Gym/Lifter:
+Tight compression shirt
+Bulkier arms
+Dark colors
+👉 Use borders, stripes, logos, or layers so users SEE the difference instantly
+
+4. ✅ FIX HANDS + ADD SPORT EQUIPMENT
+Hands:
+Replace basic blocks with simple arm structure:
+Upper arm
+Lower arm
+Small circle for hands
+Add EQUIPMENT based on outfit:
+If Runner:
+Hold water bottle OR nothing
+If Basketball:
+Add basketball in one hand
+If Hockey:
+Add hockey stick (angled div)
+If Gym:
+Add dumbbell
+👉 Equipment should be positioned relative to hands (not floating)
+
+🎮 INTERACTION FIXES
+5. ✅ FIX DRAG TO ROTATE
+Current issue:
+Not working
+Not centered
+Fix:
+Wrap avatar in a container
+Track mouse drag (onMouseDown, onMouseMove, onMouseUp)
+Rotate avatar using:
+transform: rotateY(deg)
+
+Also:
+Center the avatar perfectly using flexbox
+Ensure rotation pivot is centered
+
+6. ✅ CENTER ROTATION UI
+Avatar container must be:
+horizontally centered
+vertically centered
+Use:
+display: flex;
+justify-content: center;
+align-items: center;
+
+
+🌄 NEW FEATURE: BACKGROUND SYSTEM
+7. ✅ ADD BACKGROUND TAB
+Add a new tab: “Background”
+Options:
+Gym
+Running track
+Basketball court
+Hockey rink
+
+8. ✅ BACKGROUND IMPLEMENTATION
+Background should be applied to avatar container
+Use:
+gradients OR
+simple images OR
+styled divs
+Examples:
+Basketball:
+Orange/brown floor + faint court lines
+Hockey:
+Light blue/white ice look
+Track:
+Red track style
+Gym:
+Dark neutral background
+
+🧠 STATE UPDATE
+Update avatar state:
+const avatar = {
+  bodyType: "",
+  skinTone: "",
+  genderStyle: "",
+  hair: "",
+  outfit: "",
+  background: ""
+}
+
+
+⚠️ IMPORTANT RULES
+Do NOT use AI image generation
+Do NOT use 3D libraries
+Keep everything in clean React + CSS
+All visuals must be built using divs/SVG/CSS
+Changes must reflect instantly
+
+
+🎯 FINAL RESULT
+A working avatar system where:
+Hair is correctly placed
+Athletic build is clearly visible
+Outfits look DIFFERENT
+Avatar can hold sport gear
+Rotation works smoothly
+Backgrounds enhance sport identity
