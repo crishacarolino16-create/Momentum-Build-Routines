@@ -157,7 +157,7 @@ const defaultAvatar: Avatar = {
   archetype: "runner",
   headPreset: 1,
   bodyPreset: 1,
-  hairPreset: 1,
+  hairPreset: 0,
   eyePreset: 0,
   eyebrowPreset: 0,
   nosePreset: 1,

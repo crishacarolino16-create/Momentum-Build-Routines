@@ -108,90 +108,163 @@ const EYE_SEP  = 11;
 const BROW_GAP = 12;
 
 // ─── Stage background ─────────────────────────────────────────────────────────
+// Each background uses a horizon line to separate wall/sky from floor.
+// Perspective grid lines converge to a vanishing point on the horizon,
+// creating depth and making the avatar look like it is standing ON the surface.
+
+const HZY = 198;  // horizon Y — floor meets wall/sky (58% down the 340px viewbox)
 
 function StageBackground({ preset }: { preset: number }) {
+  // Perspective floor grid: radial lines from vanishing point (CX, HZY) to bottom edge
+  function PerspGrid({ color, w = 0.75 }: { color: string; w?: number }) {
+    const pts = [0, 0.14, 0.28, 0.42, 0.56, 0.70, 0.84, 1.0];
+    return (
+      <G>
+        {pts.map((t) => (
+          <Line key={t} x1={t * VB_W} y1={VB_H} x2={CX} y2={HZY}
+            stroke={color} strokeWidth={w} />
+        ))}
+        {[0.32, 0.58, 0.80].map((t) => (
+          <Line key={t}
+            x1={0} y1={HZY + (VB_H - HZY) * t}
+            x2={VB_W} y2={HZY + (VB_H - HZY) * t}
+            stroke={color} strokeWidth={w * 0.85} />
+        ))}
+      </G>
+    );
+  }
+
   switch (preset) {
-    case 1: // Gym — dark with rack silhouette
+    case 1: // Gym — dark concrete walls, rubber-mat floor, weight rack in distance
       return (
         <G>
-          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#1A1A1A" />
-          {/* floor */}
-          <Rect x={0} y={VB_H - 50} width={VB_W} height={50} fill="#222" />
-          {/* rubber mat lines */}
-          {[0, 20, 40, 60, 80, 100].map((ox) => (
-            <Line key={ox} x1={ox} y1={VB_H - 50} x2={ox} y2={VB_H} stroke="#2A2A2A" strokeWidth={1} />
-          ))}
-          {/* weight rack silhouette (left) */}
-          <Rect x={2}  y={VB_H - 140} width={6}  height={90} fill="#2E2E2E" rx={2} />
-          <Rect x={2}  y={VB_H - 160} width={20} height={6}  fill="#2E2E2E" rx={2} />
-          <Rect x={8}  y={VB_H - 154} width={4}  height={50} fill="#2E2E2E" rx={2} />
-          {/* weight rack silhouette (right) */}
-          <Rect x={VB_W - 8}  y={VB_H - 140} width={6}  height={90} fill="#2E2E2E" rx={2} />
-          <Rect x={VB_W - 22} y={VB_H - 160} width={20} height={6}  fill="#2E2E2E" rx={2} />
-          <Rect x={VB_W - 12} y={VB_H - 154} width={4}  height={50} fill="#2E2E2E" rx={2} />
+          {/* Back wall — very dark blue-charcoal */}
+          <Rect x={0} y={0} width={VB_W} height={HZY} fill="#111118" />
+          {/* Subtle ambient light spill from overhead */}
+          <Ellipse cx={CX} cy={8} rx={70} ry={24} fill="rgba(255,230,180,0.05)" />
+          {/* Overhead strip light housing */}
+          <Rect x={28} y={0} width={144} height={7} rx={2} fill="#1C1C26" />
+          <Rect x={50} y={1} width={100} height={4} rx={1} fill="rgba(255,240,200,0.07)" />
+          {/* Baseboard trim at horizon */}
+          <Rect x={0} y={HZY - 5} width={VB_W} height={7} fill="#191924" />
+          {/* Weight rack (left, receding into distance — drawn small, high) */}
+          <Rect x={4}  y={HZY - 68} width={4}   height={60} fill="#1C1C28" rx={1} />
+          <Rect x={4}  y={HZY - 72} width={16}  height={4}  fill="#1C1C28" rx={1} />
+          <Rect x={9}  y={HZY - 67} width={3}   height={42} fill="#222232" rx={1} />
+          {/* Weight rack (right) */}
+          <Rect x={VB_W - 8}  y={HZY - 68} width={4}  height={60} fill="#1C1C28" rx={1} />
+          <Rect x={VB_W - 20} y={HZY - 72} width={16} height={4}  fill="#1C1C28" rx={1} />
+          <Rect x={VB_W - 12} y={HZY - 67} width={3}  height={42} fill="#222232" rx={1} />
+          {/* Rubber mat floor */}
+          <Rect x={0} y={HZY} width={VB_W} height={VB_H - HZY} fill="#181612" />
+          {/* Perspective grid on floor */}
+          <PerspGrid color="rgba(255,255,255,0.045)" />
+          {/* Floor shadow under avatar — oval darkening near feet */}
+          <Ellipse cx={CX} cy={VB_H - 12} rx={58} ry={10} fill="rgba(0,0,0,0.4)" />
         </G>
       );
 
-    case 2: // Running Track — red oval on dark
+    case 2: // Running Track — dusk sky, red track in perspective, lane lines
       return (
         <G>
-          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#1A1008" />
-          {/* outer track oval */}
-          <Ellipse cx={CX} cy={VB_H - 30} rx={90} ry={54} fill="#B03A2E" />
-          <Ellipse cx={CX} cy={VB_H - 30} rx={70} ry={40} fill="#1A1008" />
-          {/* inner grass */}
-          <Ellipse cx={CX} cy={VB_H - 30} rx={65} ry={36} fill="#1A2E0A" />
-          {/* lane lines */}
-          {[82, 74, 66].map((r) => (
-            <Ellipse key={r} cx={CX} cy={VB_H - 30} rx={r} ry={r * 0.6} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth={0.8} />
+          {/* Dusk sky */}
+          <Rect x={0} y={0} width={VB_W} height={HZY} fill="#160E06" />
+          {/* Warm horizon glow */}
+          <Rect x={0} y={HZY - 50} width={VB_W} height={52} fill="rgba(180,80,20,0.22)" />
+          <Rect x={20} y={HZY - 28} width={VB_W - 40} height={30} fill="rgba(220,100,30,0.14)" />
+          {/* Distant track oval suggestion */}
+          <Ellipse cx={CX} cy={HZY - 22} rx={52} ry={12} fill="none"
+            stroke="rgba(160,60,20,0.55)" strokeWidth={2} />
+          <Ellipse cx={CX} cy={HZY - 22} rx={40} ry={8} fill="none"
+            stroke="rgba(80,30,10,0.4)" strokeWidth={1.2} />
+          {/* Track surface — terra cotta */}
+          <Rect x={0} y={HZY} width={VB_W} height={VB_H - HZY} fill="#7E2E18" />
+          {/* Perspective grid */}
+          <PerspGrid color="rgba(255,255,255,0.07)" />
+          {/* Lane markings converging to vanishing point */}
+          {[-36, -12, 12, 36].map((ox) => (
+            <Line key={ox}
+              x1={CX + ox * 3.8} y1={VB_H}
+              x2={CX + ox * 0.25} y2={HZY + 3}
+              stroke="rgba(255,255,255,0.32)" strokeWidth={1} />
           ))}
-          {/* starting line */}
-          <Line x1={CX} y1={VB_H - 82} x2={CX} y2={VB_H - 84} stroke="white" strokeWidth={12} opacity={0.5} />
+          {/* Floor shadow */}
+          <Ellipse cx={CX} cy={VB_H - 12} rx={58} ry={9} fill="rgba(0,0,0,0.35)" />
         </G>
       );
 
-    case 3: // Basketball Court — hardwood floor + court lines
+    case 3: // Basketball Court — arena darkness, hardwood in perspective, key/paint area
       return (
         <G>
-          {/* hardwood floor */}
-          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#C8963A" />
-          {/* wood grain lines */}
-          {Array.from({ length: 22 }, (_, i) => (
-            <Line key={i} x1={0} y1={i * 16} x2={VB_W} y2={i * 16} stroke="#B8862E" strokeWidth={0.8} />
+          {/* Arena ceiling — very dark */}
+          <Rect x={0} y={0} width={VB_W} height={HZY} fill="#100C08" />
+          {/* Overhead arena lights */}
+          <Ellipse cx={CX - 36} cy={14} rx={18} ry={9}  fill="rgba(255,220,140,0.12)" />
+          <Ellipse cx={CX + 36} cy={14} rx={18} ry={9}  fill="rgba(255,220,140,0.12)" />
+          <Ellipse cx={CX}      cy={10} rx={14} ry={7}  fill="rgba(255,230,160,0.09)" />
+          {/* Crowd silhouette at horizon (dark band) */}
+          <Rect x={0} y={HZY - 30} width={VB_W} height={32} fill="#140F0A" />
+          {/* Hardwood floor */}
+          <Rect x={0} y={HZY} width={VB_W} height={VB_H - HZY} fill="#B07826" />
+          {/* Wood grain lines in perspective */}
+          {[0.18, 0.35, 0.52, 0.68, 0.83, 0.95].map((t) => (
+            <Line key={t}
+              x1={0}    y1={HZY + (VB_H - HZY) * t}
+              x2={VB_W} y2={HZY + (VB_H - HZY) * t}
+              stroke="rgba(90,52,8,0.38)" strokeWidth={0.9} />
           ))}
-          {/* court lines */}
-          <Rect x={12} y={12} width={VB_W - 24} height={VB_H - 24} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth={2} />
-          {/* center circle */}
-          <Circle cx={CX} cy={VB_H / 2} r={32} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={2} />
-          <Line x1={CX} y1={12} x2={CX} y2={VB_H - 12} stroke="rgba(255,255,255,0.35)" strokeWidth={1.5} />
-          {/* three-point arc (bottom) */}
-          <Path d={`M 22 ${VB_H - 14} A 60 60 0 0 1 ${VB_W - 22} ${VB_H - 14}`} fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth={2} />
+          {/* Perspective grid */}
+          <PerspGrid color="rgba(255,255,255,0.07)" />
+          {/* Paint lane (key) in perspective */}
+          <Path
+            d={`M ${CX - 24} ${HZY + 2} L ${CX - 34} ${HZY + (VB_H - HZY) * 0.26} L ${CX + 34} ${HZY + (VB_H - HZY) * 0.26} L ${CX + 24} ${HZY + 2} Z`}
+            fill="rgba(130,55,15,0.32)"
+          />
+          {/* Free-throw line */}
+          <Line
+            x1={CX - 34} y1={HZY + (VB_H - HZY) * 0.26}
+            x2={CX + 34} y2={HZY + (VB_H - HZY) * 0.26}
+            stroke="rgba(255,255,255,0.38)" strokeWidth={1.4}
+          />
+          {/* Floor shadow */}
+          <Ellipse cx={CX} cy={VB_H - 12} rx={58} ry={9} fill="rgba(0,0,0,0.32)" />
         </G>
       );
 
-    case 4: // Ice Rink — white ice + blue lines
+    case 4: // Ice Rink — dark arena, icy blue surface in perspective, coloured lines
       return (
         <G>
-          <Rect x={0} y={0} width={VB_W} height={VB_H} fill="#D6EEF8" />
-          {/* ice texture lines */}
-          {Array.from({ length: 12 }, (_, i) => (
-            <Line key={i} x1={0} y1={i * 28} x2={VB_W} y2={i * 28} stroke="rgba(180,210,230,0.5)" strokeWidth={0.7} />
+          {/* Dark arena space */}
+          <Rect x={0} y={0} width={VB_W} height={HZY} fill="#0C1014" />
+          {/* Cool overhead lighting bloom */}
+          <Ellipse cx={CX}      cy={12}  rx={62} ry={22} fill="rgba(180,220,255,0.07)" />
+          <Ellipse cx={CX - 52} cy={16}  rx={28} ry={12} fill="rgba(180,220,255,0.04)" />
+          <Ellipse cx={CX + 52} cy={16}  rx={28} ry={12} fill="rgba(180,220,255,0.04)" />
+          {/* Crowd silhouette */}
+          <Rect x={0} y={HZY - 28} width={VB_W} height={30} fill="#101418" />
+          {/* Ice surface */}
+          <Rect x={0} y={HZY} width={VB_W} height={VB_H - HZY} fill="#CFE8F6" />
+          {/* Ice texture — subtle horizontal scratches */}
+          {[0.22, 0.48, 0.72, 0.90].map((t) => (
+            <Line key={t}
+              x1={0}    y1={HZY + (VB_H - HZY) * t}
+              x2={VB_W} y2={HZY + (VB_H - HZY) * t}
+              stroke="rgba(150,195,220,0.5)" strokeWidth={0.7} />
           ))}
-          {/* red centre line */}
-          <Line x1={CX} y1={0} x2={CX} y2={VB_H} stroke="#CC2222" strokeWidth={3} opacity={0.7} />
-          {/* blue lines */}
-          <Line x1={60} y1={0} x2={60} y2={VB_H} stroke="#1A44CC" strokeWidth={2} opacity={0.6} />
-          <Line x1={140} y1={0} x2={140} y2={VB_H} stroke="#1A44CC" strokeWidth={2} opacity={0.6} />
-          {/* face-off circles */}
-          <Circle cx={CX} cy={VB_H / 2} r={28} fill="none" stroke="#CC2222" strokeWidth={1.5} opacity={0.5} />
-          <Circle cx={40}  cy={80}        r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
-          <Circle cx={160} cy={80}        r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
-          <Circle cx={40}  cy={260}       r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
-          <Circle cx={160} cy={260}       r={16} fill="none" stroke="#CC2222" strokeWidth={1} opacity={0.4} />
+          {/* Perspective grid on ice */}
+          <PerspGrid color="rgba(150,195,220,0.28)" />
+          {/* Red centre line — perspective converging lines */}
+          <Line x1={CX - 1} y1={HZY + 2} x2={CX - 9}  y2={VB_H} stroke="#CC2222" strokeWidth={2.2} opacity={0.75} />
+          <Line x1={CX + 1} y1={HZY + 2} x2={CX + 9}  y2={VB_H} stroke="#CC2222" strokeWidth={2.2} opacity={0.75} />
+          {/* Blue lines */}
+          <Line x1={CX - 18} y1={HZY + 2} x2={CX - 52} y2={VB_H} stroke="#1A44CC" strokeWidth={2} opacity={0.60} />
+          <Line x1={CX + 18} y1={HZY + 2} x2={CX + 52} y2={VB_H} stroke="#1A44CC" strokeWidth={2} opacity={0.60} />
+          {/* Floor shadow on ice */}
+          <Ellipse cx={CX} cy={VB_H - 12} rx={56} ry={8} fill="rgba(100,160,200,0.28)" />
         </G>
       );
 
-    default: // None
+    default: // None — no background
       return null;
   }
 }
@@ -287,36 +360,33 @@ function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
   headRX: number; headRY: number; headTop: number; headBot: number;
 }) {
   const dark = darken(color, 22);
+  // IDs match renumbered HAIR_PRESETS: 2=Long, 3=Curly, 4=Braids, 7=Bun, 8=Ponytail
   switch (preset) {
-    case 3: return (
+    case 2: return ( // Long
       <G>
         <Path d={`M ${CX - headRX - 4} ${H_CY + 4} C ${CX - headRX - 14} ${SH_Y + 10} ${CX - headRX - 10} ${SH_Y + 38} ${CX - headRX} ${SH_Y + 68} L ${CX + headRX} ${SH_Y + 68} C ${CX + headRX + 10} ${SH_Y + 38} ${CX + headRX + 14} ${SH_Y + 10} ${CX + headRX + 4} ${H_CY + 4} A ${headRX + 6} ${headRY + 6} 0 0 0 ${CX - headRX - 4} ${H_CY + 4} Z`} fill={color} />
         <Path d={`M ${CX - 10} ${headBot - 4} C ${CX - 12} ${SH_Y + 18} ${CX - 10} ${SH_Y + 48} ${CX - 8} ${SH_Y + 70} L ${CX + 8} ${SH_Y + 70} C ${CX + 10} ${SH_Y + 48} ${CX + 12} ${SH_Y + 18} ${CX + 10} ${headBot - 4} Z`} fill={dark} />
       </G>
     );
-    case 4: {
-      // Curly back: afro-style rounded mass behind the head
+    case 3: { // Curly — afro-style rounded mass behind the head
       const topY = headTop - 20;
       const midY = (topY + H_CY) / 2;
       const puffH = (H_CY - topY) * 0.56 + 8;
       return (
         <G>
-          {/* Wide base covering back of head */}
           <Ellipse cx={CX} cy={midY + 4} rx={headRX + 18} ry={puffH} fill={color} />
-          {/* Bumpy puffs along the outer edge */}
           {([-36, -22, -8, 8, 22, 36] as number[]).map((dx) => (
             <Circle key={dx} cx={CX + dx} cy={topY + 8} r={9} fill={color} />
           ))}
           {([-28, -14, 0, 14, 28] as number[]).map((dx) => (
             <Circle key={dx} cx={CX + dx} cy={topY + 2} r={7} fill={color} />
           ))}
-          {/* Side puffs */}
           <Circle cx={CX - headRX - 14} cy={H_CY - 4} r={10} fill={color} />
           <Circle cx={CX + headRX + 14} cy={H_CY - 4} r={10} fill={color} />
         </G>
       );
     }
-    case 5: return (
+    case 4: return ( // Braids
       <G>
         <Path d={`M ${CX - headRX} ${H_CY} A ${headRX + 4} ${headRY + 4} 0 0 1 ${CX + headRX} ${H_CY} L ${CX + headRX + 6} ${headTop + 4} A ${headRX + 8} ${headRY + 8} 0 0 0 ${CX - headRX - 6} ${headTop + 4} Z`} fill={color} />
         {[-18, -6, 6, 18].map((ox, i) => (
@@ -324,21 +394,19 @@ function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
         ))}
       </G>
     );
-    case 8: return (
+    case 7: return ( // Bun
       <G>
         <Circle cx={CX} cy={headTop + 2} r={14} fill={color} />
         <Circle cx={CX} cy={headTop + 2} r={10} fill={dark} opacity={0.4} />
         <Path d={`M ${CX - 8} ${headTop + 4} A 8 8 0 0 1 ${CX + 8} ${headTop + 4}`} stroke={dark} strokeWidth={1.5} fill="none" />
       </G>
     );
-    case 9: {
-      // Ponytail back: smooth cap + elastic band + flowing tail
+    case 8: { // Ponytail — smooth cap + elastic band + flowing tail
       const topY = headTop - 9;
       const sideHX9 = headRX * 0.84;
-      const hairlineY9 = headTop + (H_CY - headTop) * 0.38;
+      const hairlineY9 = headTop + (H_CY - headTop) * 0.50;
       return (
         <G>
-          {/* Smooth back cap (same bezier approach as HairFront.cap) */}
           <Path
             d={
               `M ${CX - sideHX9} ${hairlineY9} ` +
@@ -348,9 +416,7 @@ function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
             }
             fill={color}
           />
-          {/* Elastic band / hair tie */}
           <Rect x={CX - 5} y={topY + 14} width={10} height={6} rx={3} fill={dark} />
-          {/* Flowing tail curving to the right */}
           <Path
             d={`M ${CX} ${topY + 20} C ${CX + 8} ${SH_Y - 4} ${CX + 14} ${SH_Y + 16} ${CX + 6} ${SH_Y + 38}`}
             stroke={color} strokeWidth={10} fill="none" strokeLinecap="round"
@@ -364,7 +430,7 @@ function HairBack({ preset, color, headRX, headRY, headTop, headBot }: {
 
 // ─── Hair: front layer ────────────────────────────────────────────────────────
 // All styles use smooth cubic-bezier curves so tops are rounded, never squared.
-// hairlineY = natural hairline position (~30% down from headTop toward H_CY).
+// hairlineY = natural hairline (~50% down from headTop toward H_CY → smaller forehead).
 // cap(vol) builds a smooth dome that rises `vol` units above headTop.
 
 function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
@@ -374,18 +440,16 @@ function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
   const dark  = darken(color, 22);
   const light = lighten(color, 14);
 
-  // Hairline sits ~38% of the way down from head-top to head-centre
-  const hairlineY = headTop + (H_CY - headTop) * 0.38;
+  // Hairline at 50% from headTop to H_CY — gives a proportionally smaller forehead
+  const hairlineY = headTop + (H_CY - headTop) * 0.50;
   // Hair lateral half-width at hairline height (slightly inside head edge)
   const sideHX = headRX * 0.84;
 
   // Smooth rounded dome: rises `vol` px above headTop, fills down to hairlineY.
-  // Uses two mirrored cubic bezier segments over the crown.
   function cap(vol: number): string {
     const topY  = headTop - vol;
     const lx    = CX - sideHX;
     const rx    = CX + sideHX;
-    // control points curve strongly over the skull
     const lc1x  = CX - headRX * 0.92, lc1y = H_CY - headRY * 0.84;
     const lc2x  = CX - headRX * 0.26, lc2y = topY + vol * 0.28;
     const rc1x  = CX + headRX * 0.26, rc1y = topY + vol * 0.28;
@@ -399,35 +463,19 @@ function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
   }
 
   switch (preset) {
-    // ── 0: Buzz Cut — thin skin-hugging cap, no distinct bang ──────────────
+    // ── 0: Buzz Cut ─────────────────────────────────────────────────────────
     case 0: return (
       <Path d={cap(3)} fill={color} />
     );
 
-    // ── 1: Short Crop — slight volume with a swept front detail ────────────
+    // ── 1: Medium — volume + forehead bangs ─────────────────────────────────
     case 1: {
-      const topY = headTop - 11;
-      return (
-        <G>
-          <Path d={cap(11)} fill={color} />
-          {/* Swept side-to-side stroke showing texture */}
-          <Path
-            d={`M ${CX - sideHX + 8} ${hairlineY + 1} Q ${CX + 5} ${topY + 10} ${CX + sideHX - 10} ${hairlineY + 3}`}
-            stroke={dark} strokeWidth={4.5} fill="none" strokeLinecap="round"
-          />
-        </G>
-      );
-    }
-
-    // ── 2: Medium — more volume, natural side coverage + forehead bangs ────
-    case 2: {
       const topY  = headTop - 17;
-      const bangY = hairlineY + 9;          // bangs dip slightly below hairline
+      const bangY = hairlineY + 9;
       const lx    = CX - sideHX - 3;
       const rx    = CX + sideHX + 3;
       return (
         <G>
-          {/* Main cap with bangs that dip onto forehead */}
           <Path
             d={
               `M ${lx} ${hairlineY + 2} ` +
@@ -438,7 +486,6 @@ function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
             }
             fill={color}
           />
-          {/* Subtle highlight stripe along crown */}
           <Path
             d={`M ${CX - headRX * 0.38} ${topY + 5} Q ${CX} ${topY + 1} ${CX + headRX * 0.38} ${topY + 5}`}
             stroke={light} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.35}
@@ -447,18 +494,16 @@ function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
       );
     }
 
-    // ── 3: Long — cap + centre part + side panels falling past hairline ────
-    case 3: {
+    // ── 2: Long — cap + centre part + side panels ───────────────────────────
+    case 2: {
       const topY = headTop - 13;
       return (
         <G>
           <Path d={cap(13)} fill={color} />
-          {/* Centre part line */}
           <Path
             d={`M ${CX} ${topY + 2} L ${CX} ${hairlineY + 10}`}
             stroke={dark} strokeWidth={2} fill="none" strokeLinecap="round" opacity={0.55}
           />
-          {/* Side panels that frame the face */}
           <Path
             d={`M ${CX - sideHX - 5} ${hairlineY} C ${CX - headRX - 9} ${H_CY + 6} ${CX - headRX - 11} ${H_CY + 26} ${CX - headRX - 5} ${H_CY + 42}`}
             stroke={color} strokeWidth={10} fill="none" strokeLinecap="round"
@@ -471,40 +516,35 @@ function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
       );
     }
 
-    // ── 4: Curly — rounded puff cloud ───────────────────────────────────────
-    case 4: {
+    // ── 3: Curly — rounded puff cloud ───────────────────────────────────────
+    case 3: {
       const topY  = headTop - 24;
       const midY  = (hairlineY + topY) / 2;
       const puffH = (hairlineY - topY) * 0.58 + 8;
       return (
         <G>
-          {/* Core afro-style mass */}
           <Ellipse cx={CX} cy={midY} rx={headRX + 15} ry={puffH} fill={color} />
-          {/* Bumpy edge puffs across the top crown */}
           {([-28, -16, -4, 8, 20, 30] as number[]).map((dx) => (
             <Circle key={dx} cx={CX + dx} cy={topY + 5} r={8} fill={color} />
           ))}
           {([-34, -20, 20, 34] as number[]).map((dx) => (
             <Circle key={dx} cx={CX + dx} cy={topY + 14} r={6.5} fill={color} />
           ))}
-          {/* Inner depth shadow */}
           <Ellipse cx={CX} cy={midY + 3} rx={headRX + 5} ry={puffH * 0.52} fill={dark} opacity={0.14} />
         </G>
       );
     }
 
-    // ── 5: Braids — neat cap with centre part ──────────────────────────────
-    case 5: {
+    // ── 4: Braids — neat cap with centre part + braid texture ───────────────
+    case 4: {
       const topY = headTop - 9;
       return (
         <G>
           <Path d={cap(9)} fill={color} />
-          {/* Centre part */}
           <Path
             d={`M ${CX} ${topY + 2} L ${CX} ${hairlineY + 10}`}
             stroke={dark} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.5}
           />
-          {/* Braid texture lines either side of part */}
           <Path d={`M ${CX - 5} ${topY + 6} C ${CX - 9} ${topY + 16} ${CX - 7} ${hairlineY - 3} ${CX - 5} ${hairlineY + 7}`}
             stroke={dark} strokeWidth={1.5} fill="none" opacity={0.38} />
           <Path d={`M ${CX + 5} ${topY + 6} C ${CX + 9} ${topY + 16} ${CX + 7} ${hairlineY - 3} ${CX + 5} ${hairlineY + 7}`}
@@ -513,13 +553,12 @@ function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
       );
     }
 
-    // ── 6: Mohawk — narrow rounded fin, shaved sides ───────────────────────
-    case 6: {
+    // ── 5: Mohawk — narrow rounded fin, shaved sides ───────────────────────
+    case 5: {
       const topY  = headTop - 32;
       const halfW = 7;
       return (
         <G>
-          {/* Fin shape — bezier curves all the way, no straight sides */}
           <Path
             d={
               `M ${CX - halfW} ${hairlineY + 2} ` +
@@ -529,25 +568,23 @@ function HairFront({ preset, color, headRX, headRY, headTop, headBot }: {
             }
             fill={color}
           />
-          {/* Ridge shadow down the centre */}
           <Path
             d={`M ${CX} ${hairlineY + 1} C ${CX} ${H_CY - headRY * 0.4} ${CX} ${topY + 12} ${CX} ${topY + 3}`}
             stroke={dark} strokeWidth={1.8} fill="none" opacity={0.42}
           />
-          {/* Shaved-side stubble dots */}
           <Ellipse cx={CX - sideHX * 0.52} cy={hairlineY - 1} rx={sideHX * 0.40} ry={3} fill={color} opacity={0.26} />
           <Ellipse cx={CX + sideHX * 0.52} cy={hairlineY - 1} rx={sideHX * 0.40} ry={3} fill={color} opacity={0.26} />
         </G>
       );
     }
 
-    // ── 9: Ponytail — clean front cap, all hair pulled back ────────────────
-    case 9: return (
+    // ── 8: Ponytail — clean cap, all hair pulled back ───────────────────────
+    case 8: return (
       <Path d={cap(8)} fill={color} />
     );
 
-    // ── 7: Shaved — just a faint shadow at crown ────────────────────────────
-    case 7:
+    // ── 6: Shaved — just a faint shadow at crown (also default) ────────────
+    case 6:
     default: return (
       <Ellipse cx={CX} cy={headTop + 4} rx={headRX + 2} ry={6} fill={darken(color, 30)} opacity={0.18} />
     );
@@ -624,13 +661,15 @@ function legPath(geo: BodyGeo, side: "left" | "right"): string {
   const s = side === "left" ? -1 : 1;
   const hx = CX + s * geo.hipHW * 0.52;
   const tw = geo.thighHW, cw = geo.calfHW;
+  // Start from HIP_Y so there is zero gap between jersey bottom and thigh top.
+  // The shorts layer will cover HIP_Y → CROTCH_Y, hiding the extra leg segment.
   return [
-    `M ${hx - tw} ${CROTCH_Y}`,
+    `M ${hx - tw} ${HIP_Y}`,
     `C ${hx - tw - 1} ${KNEE_Y - 12} ${hx - cw - 1} ${KNEE_Y} ${hx - cw} ${KNEE_Y}`,
     `C ${hx - cw + 1} ${KNEE_Y + 10} ${hx - cw + 1} ${ANKLE_Y - 4} ${hx - cw + 2} ${ANKLE_Y}`,
     `L ${hx + cw - 2} ${ANKLE_Y}`,
     `C ${hx + cw - 1} ${ANKLE_Y - 4} ${hx + cw - 1} ${KNEE_Y + 10} ${hx + cw} ${KNEE_Y}`,
-    `C ${hx + cw + 1} ${KNEE_Y} ${hx + tw + 1} ${KNEE_Y - 12} ${hx + tw} ${CROTCH_Y} Z`,
+    `C ${hx + cw + 1} ${KNEE_Y} ${hx + tw + 1} ${KNEE_Y - 12} ${hx + tw} ${HIP_Y} Z`,
   ].join(" ");
 }
 
@@ -644,7 +683,7 @@ function HumanSvgAvatar({ avatar, svgW, svgH }: { avatar: Avatar; svgW: number; 
   const browP   = EYEBROW_PRESETS[Math.min(avatar.eyebrowPreset ?? 0, EYEBROW_PRESETS.length - 1)];
   const noseP   = NOSE_PRESETS[Math.min(avatar.nosePreset    ?? 1, NOSE_PRESETS.length    - 1)];
   const mouthP  = MOUTH_PRESETS[Math.min(avatar.mouthPreset  ?? 1, MOUTH_PRESETS.length   - 1)];
-  const hairP   = HAIR_PRESETS[Math.min(avatar.hairPreset    ?? 1, HAIR_PRESETS.length    - 1)];
+  const hairP   = HAIR_PRESETS[Math.min(avatar.hairPreset    ?? 0, HAIR_PRESETS.length    - 1)];
   const outfitP = OUTFIT_PRESETS[Math.min(avatar.outfitPreset ?? 0, OUTFIT_PRESETS.length  - 1)];
 
   const isFem    = avatar.gender === "feminine";
@@ -659,8 +698,8 @@ function HumanSvgAvatar({ avatar, svgW, svgH }: { avatar: Avatar; svgW: number; 
   const headRY  = head.ry;
   const headTop = H_CY - headRY;
   const headBot = H_CY + headRY;
-  const NECK_TOP = headBot - 6;
-  const NECK_BOT = NECK_TOP + 20;
+  const NECK_TOP = headBot - 8;
+  const NECK_BOT = SH_Y - 1;   // extend all the way to jersey collar — no gap
 
   // ── Face feature Y-positions ──────────────────────────────────────────────
   const eyeY   = H_CY + 4;
@@ -720,6 +759,11 @@ function HumanSvgAvatar({ avatar, svgW, svgH }: { avatar: Avatar; svgW: number; 
       {/* ── Stage background ── */}
       <StageBackground preset={bgPreset} />
 
+      {/* ── Contact shadow on the floor (rendered before avatar so it sits behind) ── */}
+      {bgPreset > 0 && (
+        <Ellipse cx={CX} cy={FOOT_Y + 6} rx={geo.hipHW * 0.88 + 4} ry={7} fill="rgba(0,0,0,0.30)" />
+      )}
+
       {/* ── Back hair (behind everything) ── */}
       {hairP.hasBack && (
         <HairBack preset={avatar.hairPreset} color={avatar.hairColor}
@@ -748,20 +792,20 @@ function HumanSvgAvatar({ avatar, svgW, svgH }: { avatar: Avatar; svgW: number; 
         );
       })}
 
-      {/* ── Shorts overlay (drawn over legs) ── */}
+      {/* ── Shorts overlay — starts at HIP_Y (same as jersey bottom) — no gap ── */}
       <Path
         d={[
-          `M ${CX - geo.hipHW - 3} ${CROTCH_Y - 2}`,
-          `L ${CX - geo.hipHW - 3} ${CROTCH_Y + shortsLen}`,
-          `Q ${CX - geo.hipHW * 0.52} ${CROTCH_Y + shortsLen + 4} ${CX - geo.hipHW * 0.52} ${CROTCH_Y + shortsLen + 4}`,
-          `Q ${CX} ${CROTCH_Y + shortsLen + 6} ${CX + geo.hipHW * 0.52} ${CROTCH_Y + shortsLen + 4}`,
-          `Q ${CX + geo.hipHW + 3} ${CROTCH_Y + shortsLen + 4} ${CX + geo.hipHW + 3} ${CROTCH_Y + shortsLen}`,
-          `L ${CX + geo.hipHW + 3} ${CROTCH_Y - 2} Z`,
+          `M ${CX - geo.hipHW - 3} ${HIP_Y}`,
+          `L ${CX - geo.hipHW - 3} ${HIP_Y + shortsLen}`,
+          `Q ${CX - geo.hipHW * 0.52} ${HIP_Y + shortsLen + 4} ${CX - geo.hipHW * 0.52} ${HIP_Y + shortsLen + 4}`,
+          `Q ${CX} ${HIP_Y + shortsLen + 6} ${CX + geo.hipHW * 0.52} ${HIP_Y + shortsLen + 4}`,
+          `Q ${CX + geo.hipHW + 3} ${HIP_Y + shortsLen + 4} ${CX + geo.hipHW + 3} ${HIP_Y + shortsLen}`,
+          `L ${CX + geo.hipHW + 3} ${HIP_Y} Z`,
         ].join(" ")}
         fill={shortsColor}
       />
       {/* Shorts inseam line */}
-      <Line x1={CX} y1={CROTCH_Y - 2} x2={CX} y2={CROTCH_Y + shortsLen - 6} stroke={darken(shortsColor, 16)} strokeWidth={1.5} opacity={0.6} />
+      <Line x1={CX} y1={HIP_Y} x2={CX} y2={HIP_Y + shortsLen - 6} stroke={darken(shortsColor, 16)} strokeWidth={1.5} opacity={0.6} />
 
       {/* ── Arms ── */}
       {(["left", "right"] as const).map((side) => {
@@ -879,8 +923,16 @@ function HumanSvgAvatar({ avatar, svgW, svgH }: { avatar: Avatar; svgW: number; 
         </G>
       )}
 
-      {/* ── Neck ── */}
-      <Path d={`M ${CX - NECK_HW} ${NECK_TOP + 4} L ${CX - NECK_HW - 1} ${NECK_BOT} Q ${CX} ${NECK_BOT + 3} ${CX + NECK_HW + 1} ${NECK_BOT} L ${CX + NECK_HW} ${NECK_TOP + 4} Z`} fill={skin} />
+      {/* ── Neck — tapers from chin width to a wider collar base (no gap with jersey) ── */}
+      <Path
+        d={[
+          `M ${CX - NECK_HW} ${NECK_TOP + 2}`,
+          `C ${CX - NECK_HW - 1} ${NECK_BOT - 14} ${CX - NECK_HW * 1.7} ${NECK_BOT - 3} ${CX - NECK_HW * 1.8} ${NECK_BOT}`,
+          `L ${CX + NECK_HW * 1.8} ${NECK_BOT}`,
+          `C ${CX + NECK_HW * 1.7} ${NECK_BOT - 3} ${CX + NECK_HW + 1} ${NECK_BOT - 14} ${CX + NECK_HW} ${NECK_TOP + 2} Z`,
+        ].join(" ")}
+        fill={skin}
+      />
 
       {/* ── Head ── */}
       <Ellipse cx={CX} cy={H_CY} rx={headRX} ry={headRY} fill={`url(#${skinGradId})`} />

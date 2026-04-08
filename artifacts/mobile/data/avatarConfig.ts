@@ -83,16 +83,15 @@ export interface HairPreset {
 }
 
 export const HAIR_PRESETS: HairPreset[] = [
-  { id: 0, name: "Buzz Cut",   hasBack: false, hasFront: true,  compatGenders: ["masculine", "neutral", "feminine"] },
-  { id: 1, name: "Short Crop", hasBack: false, hasFront: true,  compatGenders: ["masculine", "neutral", "feminine"] },
-  { id: 2, name: "Medium",     hasBack: false, hasFront: true,  compatGenders: ["masculine", "neutral", "feminine"] },
-  { id: 3, name: "Long",       hasBack: true,  hasFront: true,  compatGenders: ["feminine", "neutral", "masculine"] },
-  { id: 4, name: "Curly",      hasBack: true,  hasFront: true,  compatGenders: ["masculine", "neutral", "feminine"] },
-  { id: 5, name: "Braids",     hasBack: true,  hasFront: true,  compatGenders: ["feminine", "neutral"] },
-  { id: 6, name: "Mohawk",     hasBack: false, hasFront: true,  compatGenders: ["masculine", "neutral"] },
-  { id: 7, name: "Shaved",     hasBack: false, hasFront: false, compatGenders: ["masculine", "neutral", "feminine"] },
-  { id: 8, name: "Bun",        hasBack: true,  hasFront: false, compatGenders: ["feminine", "neutral"] },
-  { id: 9, name: "Ponytail",   hasBack: true,  hasFront: true,  compatGenders: ["feminine", "neutral"] },
+  { id: 0, name: "Buzz Cut", hasBack: false, hasFront: true,  compatGenders: ["masculine", "neutral", "feminine"] },
+  { id: 1, name: "Medium",   hasBack: false, hasFront: true,  compatGenders: ["masculine", "neutral", "feminine"] },
+  { id: 2, name: "Long",     hasBack: true,  hasFront: true,  compatGenders: ["feminine", "neutral", "masculine"] },
+  { id: 3, name: "Curly",    hasBack: true,  hasFront: true,  compatGenders: ["masculine", "neutral", "feminine"] },
+  { id: 4, name: "Braids",   hasBack: true,  hasFront: true,  compatGenders: ["feminine", "neutral"] },
+  { id: 5, name: "Mohawk",   hasBack: false, hasFront: true,  compatGenders: ["masculine", "neutral"] },
+  { id: 6, name: "Shaved",   hasBack: false, hasFront: false, compatGenders: ["masculine", "neutral", "feminine"] },
+  { id: 7, name: "Bun",      hasBack: true,  hasFront: false, compatGenders: ["feminine", "neutral"] },
+  { id: 8, name: "Ponytail", hasBack: true,  hasFront: true,  compatGenders: ["feminine", "neutral"] },
 ];
 
 // ─── Eye Presets ──────────────────────────────────────────────────────────────
@@ -262,7 +261,7 @@ export const DEFAULT_AVATAR_CONFIG = {
   archetype: "runner" as const,
   headPreset: 1,
   bodyPreset: 1,
-  hairPreset: 1,
+  hairPreset: 0,
   eyePreset: 0,
   eyebrowPreset: 0,
   nosePreset: 1,
