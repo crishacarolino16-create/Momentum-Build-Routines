@@ -167,7 +167,7 @@ export default function AvatarBuilderScreen() {
   const topPad    = isWeb ? 67 : insets.top;
   const bottomPad = isWeb ? 34 : insets.bottom;
 
-  const { avatar, updateAvatarField, setAvatar } = useApp();
+  const { avatar, updateAvatarField, setAvatar, hasOnboarded } = useApp();
   const [activeTab, setActiveTab] = useState<TabKey>("body");
   const rotateAnim = useRef(new Animated.Value(0)).current;
 
@@ -216,7 +216,13 @@ export default function AvatarBuilderScreen() {
 
   const handleDone = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    router.push("/onboarding/habits");
+    if (hasOnboarded) {
+      // Editing post-onboarding → just go back to profile
+      router.back();
+    } else {
+      // First-time setup → continue to habit selection
+      router.push("/onboarding/habits");
+    }
   };
 
   const renderTabContent = () => {

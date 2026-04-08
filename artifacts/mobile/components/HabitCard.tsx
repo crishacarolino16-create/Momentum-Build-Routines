@@ -1,23 +1,25 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useRef } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { Habit } from "@/context/AppContext";
 import { useColors } from "@/hooks/useColors";
 
 const HABIT_ICONS: Record<string, { lib: string; name: string }> = {
-  run:       { lib: "ionicons", name: "footsteps"   },
+  run:       { lib: "ionicons", name: "footsteps"     },
   lift:      { lib: "mci",      name: "weight-lifter" },
-  stretch:   { lib: "ionicons", name: "body"         },
-  water:     { lib: "ionicons", name: "water"        },
-  sleep:     { lib: "ionicons", name: "moon"         },
-  meditate:  { lib: "mci",      name: "meditation"   },
-  nutrition: { lib: "ionicons", name: "nutrition"    },
-  cardio:    { lib: "ionicons", name: "heart"        },
-  journal:   { lib: "ionicons", name: "journal"      },
-  mobility:  { lib: "mci",      name: "yoga"         },
+  stretch:   { lib: "ionicons", name: "body"          },
+  water:     { lib: "ionicons", name: "water"         },
+  sleep:     { lib: "ionicons", name: "moon"          },
+  meditate:  { lib: "mci",      name: "meditation"    },
+  nutrition: { lib: "ionicons", name: "nutrition"     },
+  cardio:    { lib: "ionicons", name: "heart"         },
+  journal:   { lib: "ionicons", name: "journal"       },
+  mobility:  { lib: "mci",      name: "yoga"          },
 };
+
+const DAY_ABBR = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 function HabitIcon({ icon, color, size = 22 }: { icon: string; color: string; size?: number }) {
   const entry = HABIT_ICONS[icon];
@@ -32,16 +34,17 @@ interface HabitCardProps {
   habit: Habit;
   onComplete: (id: string) => void;
   onUncomplete?: (id: string) => void;
-  onLongPress?: (habit: Habit) => void;
+  onDelete?: (habit: Habit) => void;
+  showDelete?: boolean;
 }
 
-export function HabitCard({ habit, onComplete, onUncomplete, onLongPress }: HabitCardProps) {
+export function HabitCard({ habit, onComplete, onUncomplete, onDelete, showDelete = false }: HabitCardProps) {
   const colors = useColors();
-  const scaleAnim  = useRef(new Animated.Value(1)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
 
   const handleToggle = () => {
     Animated.sequence([
-      Animated.timing(scaleAnim, { toValue: 0.95, duration: 80, useNativeDriver: true }),
+      Animated.timing(scaleAnim, { toValue: 0.96, duration: 80, useNativeDriver: true }),
       Animated.timing(scaleAnim, { toValue: 1,    duration: 120, useNativeDriver: true }),
     ]).start();
 
@@ -55,42 +58,38 @@ export function HabitCard({ habit, onComplete, onUncomplete, onLongPress }: Habi
   };
 
   const streakColor =
-    habit.streak >= 30 ? "#FF6B00" :
-    habit.streak >= 7  ? colors.gold :
+    habit.streak >= 30 ? colors.orange :
+    habit.streak >= 7  ? colors.gold   :
     habit.streak >= 3  ? colors.orange :
     colors.mutedForeground;
 
-  // Completion rate (last 7 days)
-  const last7 = (() => {
+  const last7Count = (() => {
     const today = new Date();
-    let count = 0;
+    let c = 0;
     for (let i = 0; i < 7; i++) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      if (habit.completedDates.includes(d.toDateString())) count++;
+      if (habit.completedDates.includes(d.toDateString())) c++;
     }
-    return count;
+    return c;
   })();
+
+  const hasCustomDays = habit.scheduledDays && habit.scheduledDays.length > 0 && habit.scheduledDays.length < 7;
 
   return (
     <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-      <Pressable
-        onLongPress={() => onLongPress?.(habit)}
+      <View
         style={[
           styles.card,
-          {
-            backgroundColor: habit.completedToday ? colors.primary + "18" : "transparent",
-          },
+          { backgroundColor: habit.completedToday ? colors.primary + "14" : "transparent" },
         ]}
       >
         {/* Icon */}
         <View
           style={[
-            styles.iconContainer,
+            styles.iconWrap,
             {
-              backgroundColor: habit.completedToday
-                ? colors.primary + "30"
-                : colors.primary + "14",
+              backgroundColor: habit.completedToday ? colors.primary + "28" : colors.primary + "12",
               borderRadius: colors.radius - 2,
             },
           ]}
@@ -107,26 +106,28 @@ export function HabitCard({ habit, onComplete, onUncomplete, onLongPress }: Habi
             style={[
               styles.name,
               {
-                color: habit.completedToday ? colors.foreground : colors.foreground,
+                color: colors.foreground,
                 fontFamily: "Inter_600SemiBold",
                 textDecorationLine: habit.completedToday ? "line-through" : "none",
-                opacity: habit.completedToday ? 0.65 : 1,
+                opacity: habit.completedToday ? 0.55 : 1,
               },
             ]}
+            numberOfLines={1}
           >
             {habit.name}
           </Text>
 
-          <View style={styles.meta}>
+          <View style={styles.metaRow}>
             {habit.streak > 0 && (
-              <View style={styles.streak}>
+              <View style={styles.streakBadge}>
                 <Ionicons name="flame" size={11} color={streakColor} />
                 <Text style={[styles.metaText, { color: streakColor, fontFamily: "Inter_500Medium" }]}>
-                  {habit.streak}d streak
+                  {habit.streak}d
                 </Text>
               </View>
             )}
-            {/* 7-day dots */}
+
+            {/* 7-day history dots */}
             <View style={styles.weekDots}>
               {Array.from({ length: 7 }, (_, i) => {
                 const d = new Date();
@@ -141,7 +142,7 @@ export function HabitCard({ habit, onComplete, onUncomplete, onLongPress }: Habi
                       {
                         backgroundColor: done
                           ? (isToday ? colors.orange : colors.success)
-                          : "rgba(255,255,255,0.12)",
+                          : colors.muted,
                         borderWidth: isToday ? 1.5 : 0,
                         borderColor: isToday ? colors.orange : "transparent",
                       },
@@ -150,14 +151,56 @@ export function HabitCard({ habit, onComplete, onUncomplete, onLongPress }: Habi
                 );
               })}
             </View>
+
             <Text style={[styles.metaText, { color: colors.mutedForeground, fontFamily: "Inter_400Regular" }]}>
-              {last7}/7
+              {last7Count}/7
             </Text>
           </View>
+
+          {/* Scheduled days pill (only when not every day) */}
+          {hasCustomDays && (
+            <View style={styles.daysRow}>
+              {DAY_ABBR.map((d, i) => {
+                const active = habit.scheduledDays!.includes(i);
+                return (
+                  <View
+                    key={i}
+                    style={[
+                      styles.dayPill,
+                      {
+                        backgroundColor: active ? colors.primary + "20" : "transparent",
+                        borderColor: active ? colors.primary + "50" : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.dayPillText,
+                        { color: active ? colors.primary : colors.mutedForeground, fontFamily: "Inter_500Medium" },
+                      ]}
+                    >
+                      {d}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
         </View>
 
+        {/* Delete (optional) */}
+        {showDelete && onDelete && (
+          <TouchableOpacity
+            onPress={() => onDelete(habit)}
+            style={styles.deleteBtn}
+            hitSlop={8}
+          >
+            <Ionicons name="trash-outline" size={16} color={colors.mutedForeground} />
+          </TouchableOpacity>
+        )}
+
         {/* Check button */}
-        <Pressable onPress={handleToggle} style={styles.checkButton} hitSlop={10}>
+        <Pressable onPress={handleToggle} style={styles.checkBtn} hitSlop={10}>
           <View
             style={[
               styles.checkCircle,
@@ -167,14 +210,10 @@ export function HabitCard({ habit, onComplete, onUncomplete, onLongPress }: Habi
               },
             ]}
           >
-            {habit.completedToday ? (
-              <Ionicons name="checkmark" size={16} color="#fff" />
-            ) : (
-              <View style={styles.emptyCheck} />
-            )}
+            {habit.completedToday && <Ionicons name="checkmark" size={16} color="#fff" />}
           </View>
         </Pressable>
-      </Pressable>
+      </View>
     </Animated.View>
   );
 }
@@ -183,47 +222,36 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     gap: 12,
   },
-  iconContainer: {
-    width: 44,
-    height: 44,
+  iconWrap: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  content: { flex: 1, gap: 4 },
+  name: { fontSize: 15 },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  streakBadge: { flexDirection: "row", alignItems: "center", gap: 2 },
+  metaText: { fontSize: 11 },
+  weekDots: { flexDirection: "row", gap: 3 },
+  dot: { width: 7, height: 7, borderRadius: 3.5 },
+  daysRow: { flexDirection: "row", gap: 4, marginTop: 2 },
+  dayPill: {
+    width: 22,
+    height: 18,
+    borderRadius: 4,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  content: {
-    flex: 1,
-    gap: 5,
-  },
-  name: {
-    fontSize: 15,
-  },
-  meta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  streak: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-  },
-  metaText: { fontSize: 11 },
-  weekDots: {
-    flexDirection: "row",
-    gap: 3,
-    alignItems: "center",
-  },
-  dot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-  },
-  checkButton: {
-    padding: 4,
-  },
+  dayPillText: { fontSize: 9 },
+  deleteBtn: { padding: 6 },
+  checkBtn: { padding: 4 },
   checkCircle: {
     width: 28,
     height: 28,
@@ -231,10 +259,5 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
-  },
-  emptyCheck: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
   },
 });

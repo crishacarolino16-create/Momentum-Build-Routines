@@ -62,13 +62,29 @@ export interface Habit {
   name: string;
   icon: string;
   frequency: "daily" | "weekly";
-  daysPerWeek?: number;
+  scheduledDays?: number[]; // 0=Sun … 6=Sat; [] or undefined = every day
   reminderTime?: string;
   streak: number;
   completedToday: boolean;
   completedDates: string[];
   weight: number;
   category: string;
+}
+
+/** Returns true when this habit is scheduled for today. */
+export function isScheduledToday(habit: Habit): boolean {
+  if (habit.scheduledDays && habit.scheduledDays.length > 0) {
+    return habit.scheduledDays.includes(new Date().getDay());
+  }
+  return habit.frequency === "daily";
+}
+
+/** Returns true when this habit was scheduled for the given Date. */
+export function isScheduledForDate(habit: Habit, date: Date): boolean {
+  if (habit.scheduledDays && habit.scheduledDays.length > 0) {
+    return habit.scheduledDays.includes(date.getDay());
+  }
+  return habit.frequency === "daily";
 }
 
 export interface Routine {
@@ -164,7 +180,7 @@ function computeMomentumScore(habits: Habit[]): number {
   if (habits.length === 0) return 0;
 
   const today = new Date().toDateString();
-  const scheduled = habits.filter((h) => h.frequency === "daily");
+  const scheduled = habits.filter(isScheduledToday);
   const completed = scheduled.filter((h) => h.completedToday);
 
   const todayRate = scheduled.length > 0 ? completed.length / scheduled.length : 0;
