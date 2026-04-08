@@ -35,7 +35,7 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
 - **Features**:
   - Full auth flow (sign up, sign in, social auth, guest mode)
   - 3-step onboarding (sport archetype → avatar builder → habit templates)
-  - Wii-style 3D avatar builder with 360° rotation, body/face/hair/skin/gear customization
+  - **Preset-driven avatar system** — all customization via indices into fixed config arrays (no freeform geometry); 5 head shapes, 3 body types, 10 hair styles, 4 eye/eyebrow shapes, 3 nose/mouth shapes, 5 beard styles, 6 sport outfit bundles
   - Avatar states (Peak Form, In Training, Recovery Mode, Off Day, Getting Back)
   - Momentum Score (0-100) with animated ring display
   - Habit tracking (daily/weekly, streaks, completion with haptics)
@@ -45,8 +45,9 @@ See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and pa
   - Dark navy + electric orange + gold color theme
 - **State**: AsyncStorage for all persistence (no backend required in MVP)
 - **Key files**:
-  - `context/AppContext.tsx` — global state (user, avatar, habits, team, coins)
-  - `components/AvatarDisplay.tsx` — animated avatar renderer
-  - `components/MomentumScore.tsx` — score ring component
+  - `context/AppContext.tsx` — global state (user, avatar, habits, team, coins); Avatar interface uses preset indices only
+  - `data/avatarConfig.ts` — **single source of truth** for all preset definitions (HEAD_PRESETS, BODY_PRESETS, HAIR_PRESETS, EYE_PRESETS, EYEBROW_PRESETS, NOSE_PRESETS, MOUTH_PRESETS, FACIAL_HAIR_PRESETS, OUTFIT_PRESETS, color palettes)
+  - `components/AvatarDisplay.tsx` — animated SVG avatar renderer; looks up all geometry from avatarConfig presets
+  - `app/onboarding/avatar.tsx` — preset-selection builder UI (category tabs + chip selectors + swatch grids)
   - `data/habitTemplates.ts` — sport archetype habit templates
   - `data/storeItems.ts` — store catalog

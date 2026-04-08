@@ -24,21 +24,33 @@ export type AvatarState =
   | "offday"
   | "comeback";
 
+/**
+ * Avatar — all customization is driven by selecting indices into preset arrays
+ * defined in data/avatarConfig.ts. No freeform geometry is stored here.
+ */
 export interface Avatar {
-  height: number;
-  build: "lean" | "athletic" | "stocky" | "broad";
-  gender: "feminine" | "masculine" | "neutral";
-  faceShape: number;
-  eyeShape: number;
-  eyeColor: string;
-  eyebrowStyle: number;
-  hairStyle: number;
-  hairColor: string;
-  facialHair: number; // 0=none, 1=stubble, 2=mustache, 3=goatee, 4=full beard
-  skinTone: string;
-  expression: "focused" | "competitive" | "calm" | "intense";
+  // Identity
+  gender: "masculine" | "feminine" | "neutral";
   archetype: SportArchetype;
+
+  // Preset indices (into HEAD_PRESETS, BODY_PRESETS, etc.)
+  headPreset: number;    // 0-4
+  bodyPreset: number;    // 0-2
+  hairPreset: number;    // 0-9
+  eyePreset: number;     // 0-3
+  eyebrowPreset: number; // 0-3
+  nosePreset: number;    // 0-2
+  mouthPreset: number;   // 0-2
+  facialHair: number;    // 0-4 (0 = none; masculine only)
+  outfitPreset: number;  // 0-5
+
+  // Colors (selected from palette lists in avatarConfig.ts)
+  skinTone: string;
+  eyeColor: string;
+  hairColor: string;
   gearColor: string;
+
+  // Progression (not visual — computed from habits)
   level: number;
   xp: number;
   state: AvatarState;
@@ -123,19 +135,20 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 const defaultAvatar: Avatar = {
-  height: 0.5,
-  build: "athletic",
   gender: "masculine",
-  faceShape: 0,
-  eyeShape: 0,
-  eyeColor: "#4A7AB5",
-  eyebrowStyle: 0,
-  hairStyle: 1,
-  hairColor: "#2C1810",
-  facialHair: 0,
-  skinTone: "#C68642",
-  expression: "focused",
   archetype: "runner",
+  headPreset: 1,
+  bodyPreset: 1,
+  hairPreset: 1,
+  eyePreset: 0,
+  eyebrowPreset: 0,
+  nosePreset: 1,
+  mouthPreset: 1,
+  facialHair: 0,
+  outfitPreset: 0,
+  skinTone: "#C68642",
+  eyeColor: "#4A7AB5",
+  hairColor: "#2C1810",
   gearColor: "#FF6B00",
   level: 1,
   xp: 0,
