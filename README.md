@@ -83,3 +83,6 @@ This project is currently a mobile app prototype / development project built in 
 ## Contributors
 
 Built by the project team with support from Replit AI Agent. The project team is Crisha Carolino, Hina Zaheer, Troy Naidoo, Meerab Malik, and Lorenzo Cabaron.
+
+## License
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
