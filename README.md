@@ -41,6 +41,32 @@ Users earn coins through progress and can use them to purchase clothing and othe
 - **Development Environment:** Replit
 - **Built With:** Replit AI Agent
 
+## Setup
+
+Momentum is a mobile app prototype developed in Replit. The source code is available 
+in this repository, but the app is not publicly deployed.
+
+To view the app in action, watch the demo here: [▶ Watch the App Demo](https://youtube.com/shorts/m_B0Z9Bphgw?feature=share)
+
+### Running Locally
+To run the project locally, you will need:
+- [Node.js](https://nodejs.org/) (v18 or higher)
+- [pnpm](https://pnpm.io/) — install with `npm install -g pnpm`
+
+Then run the following commands:
+```bash
+git clone https://github.com/crishacarolino16-create/Momentum-Build-Routines.git
+cd Momentum-Build-Routines
+pnpm install
+pnpm start
+```
+
+### Note on Full Functionality
+Momentum is a prototype for a mobile app. Some features — such as team competition 
+and comparing progress with others — require multiple users interacting with the app 
+simultaneously and are best experienced with a group. These social features are 
+demonstrated in the video demo above.
+
 ## Repository Structure
 
 Based on the current repository structure, the project includes folders and files such as:
