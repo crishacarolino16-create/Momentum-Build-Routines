@@ -4,6 +4,9 @@ Momentum is a mobile habit tracker built for athletes. It uses a gamified experi
 
 The app was created with Replit’s AI Agent using React Native, with most of the codebase written in TypeScript.
 
+## Demo
+[▶ Watch the App Demo](https://youtube.com/shorts/m_B0Z9Bphgw?feature=share)
+
 ## Purpose
 
 Momentum is designed to help athletes build and maintain strong daily routines. Rather than acting as a basic checklist app, it keeps users engaged through competition, rewards, and personalization.
